@@ -13,6 +13,8 @@
    (hostBudgetFixturePublish hostBudgetFixtureFrame hostBudgetFixtureRejectProvision
     hostBudgetFixturePolicies hostBudgetFixtureRevoke hostBudgetFixtureReserve
     hostBudgetFixtureSettle hostBudgetFixtureExecutor hostPolicyFixtureWrite))
+!(import_prolog_functions_from_file
+    (library MetaMo applications/omegaclaw_v1/dispatch.pl) (mm_native_binding_request))
 (= (maxOutputToken) 256)
 (= (wakeupInterval) 1)
 (= (getFrameSkillsCompact) (quote (read-file show-current-frame)))
@@ -42,6 +44,16 @@
    (DispatchResult Blocked UnsupportedOperation none))
 !(test (sread (py-call (host_dispatch_config.provision (get-state &host-config-path))))
    (HostDispatchConfigured "configured-frame" 2))
+
+;; Exact current-frame aliases share host lookup; another frame retains its own target.
+!(test (mm_native_binding_request
+    (AdmissionRequest propose-candidate (FrameTarget "configured-frame") execute-skill))
+    (AdmissionRequest propose-candidate current-frame execute-skill))
+
+!(test (mm_native_binding_request
+    (AdmissionRequest propose-candidate (FrameTarget "another-frame") execute-skill))
+    (AdmissionRequest propose-candidate (FrameTarget "another-frame") execute-skill))
+
 !(bind! &allowed-ticket (new-state (hostReadTicket)))
 !(test (coreDispatchCommand (get-state &allowed-ticket) (get-state &host-read-command))
    (DispatchResult Executed Feasible "observed local file content"))

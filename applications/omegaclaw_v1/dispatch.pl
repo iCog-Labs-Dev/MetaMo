@@ -153,8 +153,16 @@ mm_native_justification_reason(Request, Operation, Reason) :-
 mm_native_justification_reason(Request, Operation, Reason) :-
     (\+ mm_native_source_authorized
      -> Reason='UnjustifiedAutonomousSideEffects'
-     ; findnsols(2,Command,mm_dispatch_resolve(Request,Command,Operation),Commands),
+     ; mm_native_binding_request(Request,BindingRequest),
+       findnsols(2,Command,mm_dispatch_resolve(BindingRequest,Command,Operation),Commands),
        (Commands=[_] -> mm_native_budget_reason(Reason) ; Reason='MissingHostJustification')).
+
+% Example: an explicit target for this exact frame resolves the same binding as current-frame.
+% Cross-frame requests keep their original target and receive no borrowed authorization.
+mm_native_binding_request(['AdmissionRequest',Kind,['FrameTarget',Frame],Candidate],
+                          ['AdmissionRequest',Kind,'current-frame',Candidate]) :-
+    nb_current('&cfv2-current-frame-id',Current), Frame==Current, !.
+mm_native_binding_request(Request,Request).
 
 % Example: normal startup requires user provenance; manual host configuration
 % may bind an ownerless inspection frame. Neither admits AgentDirective work.
