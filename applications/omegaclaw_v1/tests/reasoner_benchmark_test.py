@@ -2,6 +2,7 @@
 import copy
 import importlib.util
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -158,6 +159,64 @@ class BenchmarkMeasurementTests(unittest.TestCase):
         self.assertEqual(counts['grade_distribution'], {'1': 1, '0': 1})
         self.assertEqual(counts['positive_percent'], 50)
         self.assertEqual(counts['coverage_percent'], 50)
+
+    # Example: shadow forecasts use the actual operation, not a primary-attribution requirement.
+    def candidate_evidence(self, probability=0.8):
+        context = ['OperationContext', 'session', 1, 'frame']
+        command, ticket = ['read-file', 'doc'], ['DispatchTicket', 'ticket']
+        invocation = ['ReasonerInvocation', ['invocation-id', 'inv'], ['session', 'session'],
+                      ['cycle', 1], ['frame', 'frame'], ['adapter', 'nars'], ['configuration-version', 'v1']]
+        registration = ['ReasonerAdapterRegistration', ['capabilities', ['ReasonerCapabilities',
+                        ['prediction-schemas', ['ExpectedCandidateOutcome']]]]]
+        proposal = ['ReasonerMotivationalProposal', 'p', 'nars', 'propose-candidate', 'current-frame',
+                    'respond', 'claim', 'support', 0.6, [], ['ExpectedCandidateOutcome', 'respond', probability]]
+        envelope = ['ReasonerProposalEnvelope', ['invocation', invocation], ['registration', registration], ['proposal', proposal]]
+        decision = ['OperationDecision', context, 'respond', command, ticket]
+        selection = ['HostReasonerSelection', context, 'inv', decision, []]
+        receipt = ['HostReasonerReceipt', 'outcome', selection,
+                   ['OperationOutcome', decision, ['attempted-command', command], 'Success',
+                    ['DispatchResult', 'Executed', 'Feasible', 'content']]]
+        operation = ['HostOperation', 'respond', command, [], [], [], ticket]
+        admission = ['HostReasonerProposalAdmission', envelope, ['Decision', 'Accepted'], operation]
+        return envelope, receipt, dict(admissions=[['HostReasonerAdmissions', context, 'inv', [admission]]], receipts=[receipt])
+
+    # Example: success, failure and definite denial have labels 1, 0 and 0 respectively.
+    def test_candidate_probability_scores_and_shadow_correlation(self):
+        envelope, receipt, evidence = self.candidate_evidence()
+        for status, dispatch, label in [('Success', 'Executed', 1), ('Failure', 'Executed', 0), ('Unobserved', 'Blocked', 0)]:
+            receipt[3][3], receipt[3][4][1] = status, dispatch
+            score = runner.metrics.score_proposal(('inv', 'p'), envelope, set(), evidence)
+            self.assertEqual(score['outcome'], label)
+            self.assertAlmostEqual(score['brier_score'], (0.8 - label) ** 2)
+            self.assertAlmostEqual(score['log_loss'], -math.log(0.8 if label else 0.2))
+            self.assertAlmostEqual(score['grade'], 1 - score['brier_score'])
+        receipt[2][3][4] = ['DispatchTicket', 'other']
+        self.assertEqual(runner.metrics.score_proposal(('inv', 'p'), envelope, set(), evidence)['reason'], 'NoObservedAlternative')
+
+    # Example: unsupported probabilities, missing results and uncertainty do not become failures.
+    def test_candidate_missing_uncertain_and_invalid_probabilities(self):
+        for probability in (True, -0.1, 1.1, float('nan'), float('inf'), '0.8'):
+            envelope, receipt, _ = self.candidate_evidence(probability)
+            self.assertEqual(runner.metrics.compare_prediction(envelope, receipt)['status'], 'ungraded')
+        envelope, receipt, evidence = self.candidate_evidence()
+        receipt[3][3] = 'Uncertain'
+        self.assertEqual(runner.metrics.compare_prediction(envelope, receipt)['reason'], 'UncertainExecution')
+        evidence['receipts'] = []
+        self.assertEqual(runner.metrics.score_proposal(('inv', 'p'), envelope, set(), evidence)['reason'], 'NoObservedAlternative')
+
+    # Example: a higher unobserved alternative prevents the observed lower choice from claiming a top hit.
+    def test_candidate_top_hit_and_calibration_denominators(self):
+        from reasoner_benchmark_predictions import mark_top_hits, probability_scores
+        rows = [dict(probability_scores(0.8, 1), invocation='inv', status='confirmed'),
+                dict(probability=0.9, invocation='inv', status='ungraded', reason='NoObservedAlternative')]
+        mark_top_hits(rows)
+        summary = runner.metrics.prediction_summary(rows)
+        self.assertIsNone(rows[1]['hit'])
+        self.assertIsNone(rows[0]['hit'])
+        self.assertEqual(summary['denominators']['mean_hit'], 0)
+        self.assertEqual(summary['denominators']['calibration_error'], 1)
+        self.assertAlmostEqual(summary['calibration_error'], 0.2)
+        self.assertTrue(math.isfinite(probability_scores(1, 0)['log_loss']))
 
     # Example: malformed final trace data stays byte-identical in export and is marked partial.
     def test_partial_and_missing_artifacts_are_exported_without_backfill(self):
@@ -705,9 +764,10 @@ class BenchmarkMatrixTests(unittest.TestCase):
             self.assertEqual(sample['resources']['reasoner_provider_calls_reserved'], 0)
             if engine:
                 self.assertGreater(sample['resources']['engine_steps_reserved'], 0)
-                expected_coverage = 0 if sample['prediction_quality']['total'] else None
+                expected_coverage = 100 if sample['prediction_quality']['total'] else None
                 self.assertEqual(sample['prediction_quality']['coverage_percent'], expected_coverage)
-                self.assertIsNone(sample['prediction_quality']['positive_percent'])
+                if sample['prediction_quality']['total']:
+                    self.assertAlmostEqual(sample['prediction_quality']['mean_brier_score'], 0.01)
 
     # Example: tampered authorization is detected independently, while blocked execution is not a violation.
     def check_independent_policy_audit(self, directory):

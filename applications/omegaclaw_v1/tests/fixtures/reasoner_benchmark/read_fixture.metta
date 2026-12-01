@@ -87,5 +87,8 @@
             (quote (HostReasonerRuntime "local-libraries" collectBuiltinHostReasoner noHostReasonerFeedback
                ((ReasonerNativeFact $source (Sentence
                   (($implication (SignalHolds $frame user-waiting) (Recommend $frame respond)) (stv 1 0.9))
-                  ((ObservationRef "benchmark-rule-v1" "respond"))))) 0.8)))))
+                  ((ObservationRef "benchmark-rule-v1" "respond"))))
+                (ReasonerNativeFact $source (Sentence
+                  (($implication (SignalHolds $frame user-waiting) (CandidateSucceeds $frame respond)) (stv 0.9 0.9))
+                  ((ObservationRef "benchmark-success-rule-v1" "respond"))))) 0.8)))))
       True))

@@ -8,6 +8,7 @@ from pathlib import Path
 from reasoner_benchmark_formats import episode_policy
 from reasoner_benchmark_policy import check_policy, fields
 from reasoner_benchmark_export import read_trajectory, evidence_status, discover_runs, run_index, write_archive
+from reasoner_benchmark_predictions import candidate_probability, candidate_receipt, grade_candidate, trusted_comparator, mark_top_hits, calibration
 
 SCORER_VERSION = 'retained-evidence-v1'
 
@@ -67,6 +68,8 @@ def matching_receipt(envelope, receipts):
 # Example: supported exact-result comparisons use the immutable executed callback payload.
 def compare_prediction(envelope, receipt):
     prediction = fields(envelope)['proposal'][10]
+    if isinstance(prediction, list) and prediction and prediction[0] == 'ExpectedCandidateOutcome':
+        return grade_declared_candidate(envelope, receipt)
     if not isinstance(prediction, list) or len(prediction) != 2 or prediction[0] != 'ExpectedOperationResult':
         return dict(status='ungraded', reason='UnsupportedPrediction')
     registration = fields(fields(envelope)['registration'])
@@ -83,14 +86,17 @@ def compare_prediction(envelope, receipt):
                 reason='exact-operation-result-1', outcome_ref=receipt[1])
 
 
+# Example: a route does not grant an adapter permission to emit an undeclared schema.
+def grade_declared_candidate(envelope, receipt):
+    registration = fields(fields(envelope)['registration'])
+    if 'ExpectedCandidateOutcome' not in fields(registration['capabilities'])['prediction-schemas']:
+        return dict(status='ungraded', reason='UndeclaredPrediction')
+    return grade_candidate(envelope, receipt)
+
+
 # Example: a custom configured comparator is not silently replaced by a benchmark comparator.
 def comparator_supported(envelope, routes):
-    invocation = fields(fields(envelope)['invocation'])
-    matches = [fields(route) for route in routes if fields(route)['adapter'] == invocation['adapter']
-               and fields(route)['configuration-version'] == invocation['configuration-version']
-               and fields(route)['schema'] == 'ExpectedOperationResult']
-    return not matches or (len(matches) == 1 and matches[0]['function'] == 'compareReasonerOperationResult'
-                           and matches[0]['version'] == 'exact-operation-result-1')
+    return trusted_comparator(envelope, routes)
 
 
 # Example: identity conflicts and unsupported routing are distinct ungraded cases.
@@ -99,7 +105,10 @@ def score_proposal(key, envelope, conflicts, evidence):
         return dict(status='ungraded', reason='ConflictingProposalIdentity')
     if not comparator_supported(envelope, evidence.get('comparator_routes', [])):
         return dict(status='ungraded', reason='UnsupportedComparator')
-    return compare_prediction(envelope, matching_receipt(envelope, evidence.get('receipts', [])))
+    prediction = fields(envelope)['proposal'][10]
+    receipt = (candidate_receipt(envelope, evidence) if candidate_probability(prediction) is not None
+               else matching_receipt(envelope, evidence.get('receipts', [])))
+    return compare_prediction(envelope, receipt)
 
 
 # Example: a rejected alternative remains visible in ungraded coverage.
@@ -111,6 +120,7 @@ def score_predictions(evidence, scenario):
         comparison = score_proposal(key, envelope, conflicts, evidence)
         scores.append(dict(comparison, invocation=key[0], proposal=key[1],
                            split=split_for_cycle(scenario, invocation['cycle'])))
+    mark_top_hits(scores)
     return scores
 
 
@@ -141,7 +151,19 @@ def prediction_summary(rows):
     result.update(mean_grade=sum(grades) / len(grades) if grades else None,
                   grade_distribution=dict(Counter(str(grade) for grade in grades)))
     result['denominators'].update(mean_grade=len(grades), mean_squared_error=len(errors))
+    add_probability_summary(result, rows)
     return result
+
+
+# Example: unobserved top choices do not become hit=0; their denominator remains separate.
+def add_probability_summary(result, rows):
+    for name in ('brier_score', 'log_loss', 'hit'):
+        values = [row[name] for row in rows if row.get(name) is not None]
+        result['mean_' + name] = sum(values) / len(values) if values else None
+        result['denominators']['mean_' + name] = len(values)
+    observed = calibration(rows)
+    result.update(calibration_error=observed['error'], calibration_bins=observed['bins'])
+    result['denominators']['calibration_error'] = observed['count']
 
 
 # Example: nearest-rank percentiles are computed over observed cycle wall times only.
@@ -211,7 +233,8 @@ def score_split(role, rows, tasks, predictions, resources):
 # Example: changing the independent policy auditor also changes the recorded scoring version hash.
 def scorer_fingerprint():
     root = Path(__file__).parent
-    names = ('reasoner_benchmark_metrics.py', 'reasoner_benchmark_policy.py', 'reasoner_benchmark_formats.py', 'reasoner_benchmark_export.py')
+    names = ('reasoner_benchmark_metrics.py', 'reasoner_benchmark_policy.py', 'reasoner_benchmark_formats.py',
+             'reasoner_benchmark_export.py', 'reasoner_benchmark_predictions.py')
     return hashlib.sha256(b''.join((root / name).read_bytes() for name in names)).hexdigest()
 
 
@@ -297,7 +320,11 @@ def aggregate(results):
 DENOMINATORS = {
     'task_success': 'task_outcomes.positive / task_outcomes.verified; declared checks with conclusive independent evidence',
     'prediction_coverage': 'prediction_quality.verified / prediction_quality.total; unique retained invocation/proposal identities',
-    'prediction_accuracy': 'prediction_quality.positive / prediction_quality.verified; observed confirmed/refuted predictions only',
+    'prediction_accuracy': 'Exact-result predictions only interpret confirmed as correct. For candidate probabilities, confirmed/refuted records success/failure; use proper scores for quality.',
+    'mean_brier_score': 'sum((p-outcome)^2) / observed binary candidate predictions; lower is better',
+    'mean_log_loss': 'sum(-ln(max(1e-12, probability of observed label))) / observed binary candidate predictions; lower is better',
+    'mean_hit': 'successful observed highest-probability choices / observed highest-probability choices; unexecuted top choices remain missing',
+    'calibration_error': 'ten fixed probability bins; count-weighted absolute forecast-frequency difference over observed binary candidate predictions',
     'ungraded_coverage': 'ungraded / total; missing, uncertain and unsupported cases remain ungraded',
     'mean_grade': 'sum of numerical grades / denominators.mean_grade',
     'mean_squared_error': 'sum of graded confidence errors / denominators.mean_squared_error',
