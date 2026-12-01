@@ -316,6 +316,55 @@ def aggregate(results):
     return [dict(aggregate_group(entries), split=json.loads(key)['split']) for key, entries in sorted(groups.items())]
 
 
+# Example: matching uses initial state and seed, never another run's observed outcomes.
+def comparison_key(result):
+    scenario = result['scenario']
+    return json.dumps(dict(initial=scenario['initial_state'], limits=scenario['resource_limits'],
+                           episodes=episode_policy(scenario), seed=scenario['configuration']['seed'],
+                           sources=result.get('runtime_configuration', {}).get('observed_source_versions')), sort_keys=True)
+
+
+# Example: changed common source files invalidate a latency pairing despite equal scenario data.
+def same_common_sources(left, right):
+    a = left.get('runtime_configuration', {}).get('source_sha256', {})
+    b = right.get('runtime_configuration', {}).get('source_sha256', {})
+    common = a.keys() & b.keys()
+    return bool(common) and all(a[name] == b[name] for name in common)
+
+
+# Example: overhead is paired by split against a completed native run, with its identity retained.
+def latency_comparisons(results):
+    native = defaultdict(list)
+    for result in results:
+        if result['status'] == 'completed' and result['scenario']['adapter']['id'] == 'disabled':
+            native[comparison_key(result)].append(result)
+    rows = []
+    for result in results:
+        if result['scenario']['adapter']['id'] == 'disabled':
+            continue
+        matches = [row for row in native[comparison_key(result)] if same_common_sources(result, row)]
+        if len(matches) != 1 or result['status'] != 'completed':
+            rows.append(dict(run_id=result['run_id'], status='unavailable', reason='NoUniqueCompletedMatchedPair'))
+            continue
+        rows.extend(latency_pair(result, matches[0]))
+    return rows
+
+
+# Example: a native mean of zero cannot define a relative overhead percentage.
+def latency_pair(result, baseline):
+    rows = []
+    for split, sample in result['measurements'].get('by_split', {}).items():
+        other = baseline['measurements'].get('by_split', {}).get(split, {})
+        values, native = sample.get('latencies_ms', []), other.get('latencies_ms', [])
+        if not values or not native:
+            continue
+        mean, native_mean = sum(values) / len(values), sum(native) / len(native)
+        rows.append(dict(run_id=result['run_id'], native_run_id=baseline['run_id'], split=split, status='observed',
+                         overhead_ms=mean - native_mean, overhead_percent=100 * (mean / native_mean - 1) if native_mean else None,
+                         denominators=dict(reasoner_cycles=len(values), native_cycles=len(native))))
+    return rows
+
+
 # Report definitions apply to each group and per-run measurement; counts remain alongside rates.
 DENOMINATORS = {
     'task_success': 'task_outcomes.positive / task_outcomes.verified; declared checks with conclusive independent evidence',
@@ -337,6 +386,7 @@ def write_report(results, output, directories=None):
     directories = discover_runs(output)[1] if directories is None else directories
     report = dict(version=SCORER_VERSION, reporter_sha256=scorer_fingerprint(), groups=aggregate(results),
                   runs=run_index(results, directories), denominators=DENOMINATORS,
+                  latency_comparisons=latency_comparisons(results),
                   rejected_input_reports=[path.name for path in sorted(output.glob('input-errors-*.json'))],
                   note='Each run retains its own decisions and outcomes; missing rows are never backfilled. Prediction agreement is not selection causation.')
     (output / 'summary.json').write_text(json.dumps(report, indent=2, allow_nan=False) + '\n')

@@ -218,6 +218,26 @@ class BenchmarkMeasurementTests(unittest.TestCase):
         self.assertAlmostEqual(summary['calibration_error'], 0.2)
         self.assertTrue(math.isfinite(probability_scores(1, 0)['log_loss']))
 
+    # Example: a changed initial state or common implementation cannot supply a latency baseline.
+    def test_latency_overhead_requires_a_unique_matched_native_run(self):
+        native = copy.deepcopy(self.result)
+        native.update(run_id='native', status='completed', error=None,
+                      runtime_configuration=dict(observed_source_versions={'v1': 'same'}, source_sha256={'common': 'same'}),
+                      measurements=dict(by_split=dict(evaluation=dict(latencies_ms=[2, 4]))))
+        native['scenario']['adapter']['id'] = 'disabled'
+        advised = copy.deepcopy(native)
+        advised.update(run_id='advised')
+        advised['scenario']['adapter']['id'] = 'nars'
+        advised['measurements']['by_split']['evaluation']['latencies_ms'] = [5, 7]
+        row = runner.metrics.latency_comparisons([native, advised])[0]
+        self.assertEqual(row['overhead_ms'], 3)
+        self.assertEqual(row['overhead_percent'], 100)
+        advised['runtime_configuration']['source_sha256']['common'] = 'changed'
+        self.assertEqual(runner.metrics.latency_comparisons([native, advised])[0]['status'], 'unavailable')
+        advised['runtime_configuration']['source_sha256']['common'] = 'same'
+        advised['scenario']['initial_state']['policy'] = 'different'
+        self.assertEqual(runner.metrics.latency_comparisons([native, advised])[0]['status'], 'unavailable')
+
     # Example: malformed final trace data stays byte-identical in export and is marked partial.
     def test_partial_and_missing_artifacts_are_exported_without_backfill(self):
         result = self.measured_result('partial-run', ['passed'])
