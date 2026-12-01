@@ -9,6 +9,8 @@
 !(import! &self (library MetaMo applications/omegaclaw_v1/reasoners/host_reasoner_trace))
 (: HostReasonerRuntimeType Type)
 (: HostReasonerRuntime (-> String Symbol Symbol Expression Number HostReasonerRuntimeType))
+(: HostReasonerFactProviderType Type)
+(: HostReasonerFactProvider (-> Symbol HostReasonerFactProviderType))
 (: HostReasonerRuntimeBindingType Type)
 (: HostReasonerRuntimeBinding (-> String Expression HostReasonerRuntimeBindingType))
 (: HostReasonerCycleType Type)
@@ -93,7 +95,7 @@
                     (!= (collapse (translatePredicate (atom $collect))) ())
                     (!= (collapse (translatePredicate (atom $notify))) ())
                     (is-ground $runtime) (fsNumberIn $confidence 0 1)
-                    (== (get-metatype $native) Expression)
+                    (hostReasonerNativeConfigurationValid $native)
                     (>= (reasonerProposalDataRemaining (quote $native) 16 4096) 0)))
                 (if (and (< (size-atom (get-state &host-reasoner-runtimes)) 128)
                          (== (filter-atom (hostReasonerCycles) $cycle
@@ -108,6 +110,22 @@
         ($_ (ReasonerRuntimeError InvalidConfiguration))
     ))
 )
+
+;; A trusted pure host producer can publish bounded facts that change between cycles.
+;; Example: a registered sensor callback supplies current observations, never proposal-supplied code.
+(= (hostReasonerNativeConfigurationValid $native)
+    (case $native (
+        ((HostReasonerFactProvider $callback)
+            (!= (collapse (translatePredicate (atom $callback))) ()))
+        ($_ (== (get-metatype $native) Expression)))))
+
+;; Resolve before invocation validation; the existing fact/node/evidence ceilings still apply.
+;; Example: fixed native facts retain their old representation and behavior.
+(= (hostReasonerNativeFacts $configured)
+    (case $configured (
+        ((HostReasonerFactProvider $callback)
+            (reasonerRuntimeCall (mrcValue (mrcValue (hostReasonerRegistration) 6) 9) $callback ()))
+        ($_ $configured))))
 
 ;; Built-ins expose collection only; native learning/feedback is not fabricated.
 ;; Example: explicitly selected NARS with no configured rules may return NoConclusion.
@@ -287,11 +305,12 @@
     )
         (case ($context $runtime (hostReasonerCycleForPhase $context $phase)) (
             (((OperationContext $session $cycle $frame)
-                (HostReasonerRuntime $version $collect $_ $native $_) ())
+                (HostReasonerRuntime $version $collect $_ $configured $_) ())
                 (if (and (hostReasonerPublishedSignalsValid $bundle $signals)
                          (and (== $frame (frameBundleCurrentId $bundle))
                          (< (size-atom (hostReasonerCycles)) (mrcValue (mrcValue $registration 6) 4))))
                     (let* (
+                        ($native (hostReasonerNativeFacts $configured))
                         ($invocation (hostReasonerInvocationForPhase $registration $bundle $signals $native $phase))
                         ($view (quote (ReasonerAdmittedView (invocation $invocation)
                             (signals $signals) (native-facts $native))))

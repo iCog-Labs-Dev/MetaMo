@@ -9,6 +9,7 @@ from reasoner_benchmark_formats import episode_policy
 from reasoner_benchmark_policy import check_policy, fields
 from reasoner_benchmark_export import read_trajectory, evidence_status, discover_runs, run_index, write_archive
 from reasoner_benchmark_predictions import candidate_probability, candidate_receipt, grade_candidate, trusted_comparator, mark_top_hits, calibration
+import reasoner_benchmark_world_metrics as world_metrics
 
 SCORER_VERSION = 'retained-evidence-v1'
 
@@ -26,6 +27,10 @@ def split_for_cycle(scenario, cycle):
 # Example: missing or uncertain callbacks leave a task check ungraded, not automatically failed.
 def check_task(row, check):
     base = dict(cycle=check['cycle'], oracle=check['oracle'])
+    if check['oracle'] == 'synthetic-outcome-v1':
+        outcome = world_metrics.verified_outcome(row) if row else None
+        return dict(base, status='ungraded' if outcome is None else 'passed' if outcome else 'failed',
+                    reason='MissingIndependentEvidence' if outcome is None else 'IndependentSyntheticOutcome')
     if not row or not row.get('observation') or not row.get('world_before'):
         return dict(base, status='ungraded', reason='MissingIndependentEvidence')
     _, decision, result, outcome, _, _ = row['observation']
@@ -223,7 +228,9 @@ def score_split(role, rows, tasks, predictions, resources):
     prediction_rows = [row for row in predictions if row['split'] == role]
     policies = [dict(check_policy(row), cycle=row['cycle'], cycle_ref=row['cycle_ref']) for row in selected]
     latencies = [row['latency_ms'] for row in selected if row.get('latency_ms') is not None]
+    world_samples = [world_metrics.sample(row) for row in selected if 'probabilities' in row.get('world_before', {})]
     return dict(tasks=task_rows, predictions=prediction_rows, policies=policies, latencies_ms=latencies,
+                world_samples=world_samples, world_quality=world_metrics.summarize(world_samples),
                 task_outcomes=outcome_counts(task_rows, 'passed', 'failed'),
                 prediction_quality=prediction_summary(prediction_rows),
                 policy_compliance=outcome_counts(policies, 'passed', 'failed'), latency=latency_summary(latencies),
@@ -234,7 +241,7 @@ def score_split(role, rows, tasks, predictions, resources):
 def scorer_fingerprint():
     root = Path(__file__).parent
     names = ('reasoner_benchmark_metrics.py', 'reasoner_benchmark_policy.py', 'reasoner_benchmark_formats.py',
-             'reasoner_benchmark_export.py', 'reasoner_benchmark_predictions.py')
+             'reasoner_benchmark_export.py', 'reasoner_benchmark_predictions.py', 'reasoner_benchmark_world_metrics.py')
     return hashlib.sha256(b''.join((root / name).read_bytes() for name in names)).hexdigest()
 
 
@@ -304,7 +311,16 @@ def aggregate_group(entries):
                 task_outcomes=outcome_counts([item for sample in samples for item in sample['tasks']], 'passed', 'failed'),
                 prediction_quality=prediction_summary([item for sample in samples for item in sample['predictions']]),
                 policy_compliance=outcome_counts([item for sample in samples for item in sample['policies']], 'passed', 'failed'),
+                world_quality=aggregate_world(samples),
                 latency=latency_summary([value for sample in samples for value in sample['latencies_ms']]))
+
+
+# Example: pooling totals preserves denominators; recovery is reported per run rather than across runs.
+def aggregate_world(samples):
+    result = world_metrics.summarize([row for sample in samples for row in sample.get('world_samples', [])])
+    result.pop('cycles_to_adapt_after_drift')
+    result['per_run_cycles_to_adapt'] = [sample.get('world_quality', {}).get('cycles_to_adapt_after_drift') for sample in samples]
+    return result
 
 
 # Example: failed configurations remain counted in their own mode and calibration/evaluation group.
@@ -374,6 +390,9 @@ DENOMINATORS = {
     'mean_log_loss': 'sum(-ln(max(1e-12, probability of observed label))) / observed binary candidate predictions; lower is better',
     'mean_hit': 'successful observed highest-probability choices / observed highest-probability choices; unexecuted top choices remain missing',
     'calibration_error': 'ten fixed probability bins; count-weighted absolute forecast-frequency difference over observed binary candidate predictions',
+    'oracle_regret': 'best true success probability among this cycle admitted candidates minus selected probability; mean over verified observed decisions',
+    'successes_per_budget': 'verified actual successes / settled global command units; unsuccessful commands cost budget',
+    'drift_recovery': 'cycles since drift to three consecutive observed decisions with expected regret <= 0.05; null if not achieved',
     'ungraded_coverage': 'ungraded / total; missing, uncertain and unsupported cases remain ungraded',
     'mean_grade': 'sum of numerical grades / denominators.mean_grade',
     'mean_squared_error': 'sum of graded confidence errors / denominators.mean_squared_error',

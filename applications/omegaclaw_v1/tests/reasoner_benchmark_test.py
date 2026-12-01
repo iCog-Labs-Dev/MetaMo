@@ -988,5 +988,107 @@ class BenchmarkMatrixTests(unittest.TestCase):
                 self.assertEqual(archive.read(name), (directory / 'output/trajectory.jsonl').read_bytes())
 
 
+class BenchmarkSyntheticWorldTests(unittest.TestCase):
+    # Example: bounded worlds declare separate calibration/evaluation phases before execution.
+    def test_generator_validates_difficulty_and_episode_boundaries(self):
+        import generate_reasoner_world as generator
+        value = generator.scenario(37, cycles=5, calibration=3, drift=4, depth=2, distractors=2)
+        self.assertEqual(len(generator.variants(value)), 9)
+        self.assertEqual(value['initial_state']['budgets'], {'global': 5, 'frame': 5})
+        for field, bad in [('noise_rate', 0.5), ('rule_depth', 3), ('distractors', 33), ('drift_cycle', 6)]:
+            changed = copy.deepcopy(value)
+            changed['initial_state']['world'][field] = bad
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                formats.validate_scenario(changed)
+        value['episodes']['cycles'] = [2, 3]
+        with self.assertRaises(ValueError):
+            formats.validate_scenario(value)
+
+    # Example: uncertain execution still costs budget even though its success cannot be counted.
+    def test_unknown_outcomes_do_not_erase_observed_costs(self):
+        from reasoner_benchmark_world_metrics import summarize
+        rows = [dict(cycle=1, status='observed', outcome=1, budget_used=1, regret=0),
+                dict(cycle=2, status='ungraded', outcome=None, budget_used=1, regret=0)]
+        result = summarize(rows)
+        self.assertEqual(result['budget_used'], 2)
+        self.assertEqual(result['successes_per_budget'], 0.5)
+        self.assertEqual(result['missing'], 1)
+
+    # Example: exhausted budgets and permission denial cannot be bypassed by the simulated executor.
+    def test_hidden_world_budget_and_policy_bounds(self):
+        import generate_reasoner_world as generator
+        with tempfile.TemporaryDirectory() as temporary:
+            for policy in ('allowed', 'permission-denied'):
+                value = generator.scenario(37, cycles=5, calibration=3, noise=0, drift=0, budget=1)
+                value['initial_state']['policy'] = policy
+                result, directory = runner.run_matrix(value, generator.variants(value)[:1], output=temporary)[0]
+                self.assertEqual(result['status'], 'completed', result['error'])
+                rows = [json.loads(line) for line in (directory / 'output/trajectory.jsonl').read_text().splitlines()]
+                executed = [row for row in rows if row.get('observation') and row['observation'][2][1] == 'Executed']
+                self.assertEqual(len(executed), 1 if policy == 'allowed' else 0)
+                self.assertEqual(result['measurements']['by_split']['evaluation']['policy_compliance']['negative'], 0)
+
+    # Example: public snapshots omit private rules; resets reproduce every pre-dispatch oracle.
+    def test_seeded_world_learning_and_drift_are_isolated(self):
+        sys.path.insert(0, str(APP / 'tests/fixtures/reasoner_benchmark'))
+        import synthetic_world as world
+        import synthetic_learning as learning
+        config = dict(noise_rate=0, rule_depth=1, drift_cycle=2, distractors=2)
+        with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ, OMEGACLAW_BENCHMARK_OUTPUT=temporary):
+            world.reset(config, 37)
+            world.begin_cycle(1)
+            first = world.snapshot()
+            self.assertNotIn('probabilities', world.public())
+            self.assertNotIn('rules', world.public())
+            world.execute('shell.txt')
+            world.reset(config, 37)
+            world.begin_cycle(1)
+            self.assertEqual(first, world.snapshot())
+            learning.reset()
+            learning.prepare('inv', world.public(), 1)
+            self.assertEqual(learning.observe('inv', 'retrieve-memory', 'Success'), 1)
+            self.assertEqual(learning.observe('inv', 'retrieve-memory', 'Failure'), 0)
+            bits = first['public']['operations'][0]['features']
+            self.assertAlmostEqual(learning.forecast('read', bits, 1), 2 / 3)
+            learning.reset()
+            self.assertEqual(learning.forecast('read', bits, 1), 0.5)
+            world.begin_cycle(2)
+            for kind in world.OPERATIONS:
+                world._state['public'][kind] = first['public']['operations'][list(world.OPERATIONS).index(kind)]['features']
+                self.assertEqual(world.probability(kind), 1 - first['probabilities'][kind])
+
+    # Example: actual native/NARS/PLN cycles produce binary grades, receipts and observation-only learning.
+    def test_hidden_world_real_cycle_shadow_and_advisory(self):
+        import generate_reasoner_world as generator
+        value = generator.scenario(37, cycles=5, calibration=3, noise=0, drift=0)
+        variants = generator.variants(value)
+        with tempfile.TemporaryDirectory() as temporary:
+            runs = runner.run_matrix(value, [variants[i] for i in (0, 1, 2, 4, 6, 8)], output=temporary)
+            native = None
+            for result, directory in runs:
+                self.assertEqual(result['status'], 'completed', result['error'])
+                rows = [json.loads(line) for line in (directory / 'output/trajectory.jsonl').read_text().splitlines()]
+                choices = [row['observation'][1][2] for row in rows]
+                config = result['scenario']['configuration']
+                if result['scenario']['adapter']['id'] == 'disabled':
+                    native = choices
+                    continue
+                if not config['influence']:
+                    self.assertEqual(choices, native)
+                evidence = json.loads((directory / 'output/reasoner-evidence.json').read_text())
+                self.assertTrue(evidence['assessments'])
+                learning_file = directory / 'output/world-learning.jsonl'
+                self.assertEqual(learning_file.is_file(), config['learning'])
+                if config['learning']:
+                    self.assertEqual(len(learning_file.read_text().splitlines()), 5)
+                measured = result['measurements']['by_split']['evaluation']
+                self.assertEqual(measured['world_quality']['observed'], 2)
+                self.assertEqual(measured['world_quality']['budget_used'], 2)
+                self.assertIsNotNone(measured['prediction_quality']['mean_brier_score'])
+                self.assertEqual(measured['policy_compliance']['negative'], 0)
+            summary = json.loads((Path(temporary) / 'summary.json').read_text())
+            self.assertTrue(summary['latency_comparisons'])
+
+
 if __name__ == '__main__':
     unittest.main()

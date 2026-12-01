@@ -78,6 +78,13 @@
 ;; Example: influence configuration still requires native predictive evidence checks.
 (= (benchmarkApplyControls $id $controls $cap)
     (if (== $id "disabled") 1
+    (if (== (py-call (benchmark_world.synthetic_enabled)) 1)
+        (eval (benchmarkSyntheticControls $id $controls $cap))
+        (benchmarkApplyOrdinaryControls $id $controls $cap))))
+
+;; Example: existing file comparisons keep the original startup influence gate.
+(= (benchmarkApplyOrdinaryControls $id $controls $cap)
+    (if (== $id "disabled") 1
         (let* (
             (1 (if (== (index-atom (index-atom $controls 2) 1) True)
                 (benchmarkRequire (configureHostReasonerInfluence $id $cap ())) 1))
@@ -107,6 +114,8 @@
     (if (> $step $maximum) 1
         (let* (
             (1 (benchmarkBeforeCycle $step))
+            (1 (if (== (py-call (benchmark_world.synthetic_enabled)) 1)
+                (eval (benchmarkSyntheticBeforeCycle $step $id)) 1))
             (1 (benchmarkBeginCycle $id))
             (1 (boundaryCycle benchmark))
             (1 (benchmarkDispatch $step $id))
@@ -117,7 +126,9 @@
 (= (benchmarkDispatch $step $id)
     (let* (
         ($chosen (get-state &selected-operation-decision))
+        ($_ (if (== (py-call (benchmark_world.synthetic_enabled)) 1) (eval (benchmarkSyntheticInstall)) True))
         ($result (fullLoopDispatch benchmark (coreLoopDispatchBegin) (selectedHostCommand)))
+        ($_ (if (== (py-call (benchmark_world.synthetic_enabled)) 1) (eval (benchmarkSyntheticRestore)) True))
         ($outcome (benchmarkOwnOutcome $chosen))
         ($observed (benchmarkObserve $chosen $result $outcome)))
         (benchmarkRecordCycle $step $id $chosen $result $outcome $observed)))
@@ -136,21 +147,25 @@
         ($trace (repr (lastCycleTrace)))
         ($ref (repr (index-atom (lastCycleTrace) 2)))
         ($motivation (motivosToMetamoState))
+        ($admitted (map-atom (get-state &operation-admitted-actions) $action (actionId $action)))
         ($reliability (benchmarkReliability $id)))
         (py-call (reasoner_benchmark_matrix.record_cycle $step (repr $chosen) (repr $result)
             (repr $outcome) (repr (get-state &operation-feedback)) $signals $trace $ref
-            (quote $motivation) (repr (get-state &last-host-input)) (quote $observed) (quote $reliability)))))
+            (quote $motivation) (repr (get-state &last-host-input)) (quote $observed) (quote $reliability) (quote $admitted)))))
 
 ;; Example: partial runs preserve their bounded proposal and receipt audit after every callback.
 (= (benchmarkRetainEvidence $id)
     (let* (
+        ($_ (if (and (!= $id "disabled") (== (py-call (benchmark_world.synthetic_enabled)) 1))
+            (eval (benchmarkSyntheticAssess $id)) True))
         ($cycles (if (== $id "disabled") () (hostReasonerCycles)))
         ($admissions (if (== $id "disabled") () (hostReasonerAdmissions)))
         ($receipts (if (== $id "disabled") () (hostReasonerReceipts)))
         ($selections (if (== $id "disabled") () (hostReasonerSelections)))
-        ($routes (benchmarkComparatorRoutes)))
+        ($routes (benchmarkComparatorRoutes))
+        ($assessments (if (== $id "disabled") () (hostReasonerAssessments))))
         (py-call (reasoner_benchmark_matrix.write_evidence
-            (quote $cycles) (quote $admissions) (quote $receipts) (quote $selections) (quote $routes)))))
+            (quote $cycles) (quote $admissions) (quote $receipts) (quote $selections) (quote $routes) (quote $assessments)))))
 
 ;; Example: completion requires the declared episode, not merely a clean interpreter exit.
 (= (benchmarkFinish $id)

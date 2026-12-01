@@ -60,7 +60,7 @@ def _configuration(controls, adapter_id):
 # Example: fixture-owned reset/policy labels describe state without executing setup.
 def _initial_state(initial):
     _fields(initial, 'fixture reset policy motivation memory inputs observations',
-            ('host', 'operations', 'budgets', 'file_content'))
+            ('host', 'operations', 'budgets', 'file_content', 'world'))
     for name in ('fixture', 'reset', 'policy', 'memory'):
         _text(initial[name])
     if isinstance(initial['motivation'], str):
@@ -83,6 +83,34 @@ def _initial_state(initial):
     for observation in initial['observations']:
         _observation(observation)
     _host_options(initial)
+    if 'world' in initial:
+        _world(initial['world'])
+
+
+# Example: hidden-rule difficulty is bounded data; no scenario can supply executable rules.
+def _world(value):
+    _fields(value, 'version noise_rate rule_depth drift_cycle distractors calibration_cycles')
+    if value['version'] != 'hidden-rules-v1':
+        raise ValueError('unsupported synthetic world version')
+    _ratio(value['noise_rate'])
+    for key in ('rule_depth', 'drift_cycle', 'distractors', 'calibration_cycles'):
+        _count(value[key])
+    if value['rule_depth'] not in (1, 2) or value['distractors'] > 32 or value['noise_rate'] >= 0.5:
+        raise ValueError('world needs depth 1/2, at most 32 distractors and noise below 0.5')
+
+
+# Example: a hand-written world cannot activate influence before its declared calibration ends.
+def _world_schedule(scenario):
+    world = scenario['initial_state'].get('world')
+    if world is None:
+        return
+    cycles, calibration = scenario['resource_limits']['max_cycles'], world['calibration_cycles']
+    if not 3 <= calibration < cycles <= 64 or world['drift_cycle'] > cycles:
+        raise ValueError('world needs 3 <= calibration < max_cycles <= 64 and drift within the run')
+    expected = dict(cycles=[calibration, cycles - calibration], carry=list(CARRIED_STATE),
+                    roles=['calibration', 'evaluation'])
+    if scenario.get('episodes') != expected:
+        raise ValueError('world episodes must match the declared calibration/evaluation boundary')
 
 
 # Example: classifier estimates and normalized initial weights reject booleans and nonfinite values.
@@ -186,7 +214,7 @@ def _validate_evaluation(scenario):
         _count(check['cycle'], 1)
         if check['cycle'] > scenario['resource_limits']['max_cycles']:
             raise ValueError('evaluation check exceeds max_cycles')
-        if check['oracle'] != 'read-file-content-v1':
+        if check['oracle'] not in ('read-file-content-v1', 'synthetic-outcome-v1'):
             raise ValueError('unsupported independent task oracle')
     if len({check['cycle'] for check in value['checks']}) != len(value['checks']):
         raise ValueError('only one task check per cycle is supported')
@@ -217,6 +245,7 @@ def validate_scenario(value):
     _text(limits['intake_limits'])
     _validate_episodes(value)
     _validate_evaluation(value)
+    _world_schedule(value)
     json.dumps(value, allow_nan=False)
     return value
 

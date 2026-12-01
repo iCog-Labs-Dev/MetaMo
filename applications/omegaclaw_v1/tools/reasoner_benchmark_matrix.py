@@ -92,14 +92,15 @@ def cycle_measurements(observation, reliability):
 
 
 # Example: each cycle retains its own selected operation and observed result, never another run's.
-def record_cycle(cycle, selection, result, outcome, feedback, signals, trace, cycle_ref, motivation, admission, observation, reliability):
+def record_cycle(cycle, selection, result, outcome, feedback, signals, trace, cycle_ref, motivation, admission, observation, reliability, admitted=None):
     scenario = _scenario()
     inputs = scenario['initial_state']['inputs']
     message = inputs[cycle - 1] if cycle <= len(inputs) else None
     event = dict(cycle=cycle, input=message, admission=admission if message is not None else None,
         exogenous=[row for row in scenario['initial_state']['observations'] if row['cycle'] == cycle],
         selection=selection, dispatch_result=result, outcome=outcome, feedback=feedback,
-        factual_signals=signals, cycle_trace=trace, cycle_ref=cycle_ref, motivation=motivation)
+        factual_signals=signals, cycle_trace=trace, cycle_ref=cycle_ref, motivation=motivation,
+        admitted_candidates=admitted or [])
     event.update(episode_position(cycle, scenario))
     event.update(cycle_measurements(observation, reliability))
     path = Path(os.environ['OMEGACLAW_BENCHMARK_OUTPUT']) / 'trajectory.jsonl'
@@ -150,9 +151,9 @@ def finish(cycles, admissions, influence):
 
 
 # Example: scoring reads retained proposal/receipt identities after execution, without invoking engines.
-def write_evidence(cycles, admissions, receipts, selections, routes):
+def write_evidence(cycles, admissions, receipts, selections, routes, assessments=None):
     output = Path(os.environ['OMEGACLAW_BENCHMARK_OUTPUT'])
-    evidence = dict(cycles=cycles, admissions=admissions, receipts=receipts, selections=selections, comparator_routes=routes)
+    evidence = dict(cycles=cycles, admissions=admissions, receipts=receipts, selections=selections, comparator_routes=routes, assessments=assessments or [])
     (output / 'reasoner-evidence.json').write_text(json.dumps(evidence, indent=2))
     return 1
 

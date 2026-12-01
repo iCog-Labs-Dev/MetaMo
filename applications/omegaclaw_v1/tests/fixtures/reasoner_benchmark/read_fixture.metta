@@ -68,6 +68,8 @@
 (= (benchmarkBeforeCycle $cycle)
    (let $input (sread (py-call (benchmark_world.input_at $cycle)))
       (progn
+         (if (== (py-call (benchmark_world.synthetic_enabled)) 1)
+             (applyOperationOutcome (get-state &cfv2-current-frame-id)) True)
          (py-call (benchmark_world.before_cycle $cycle (frameStateRuntimeSummary $input 1200)))
          (if (> $cycle 1)
             (progn (change-state! &new-msg-flag False)
@@ -77,6 +79,13 @@
 ;; The test scenario supplies equivalent native implications, not conclusions or engine results.
 ;; Example: both local engines must derive Recommend from the admitted user-waiting signal.
 (= (benchmarkConfigureAdapter $id)
+   (if (== (py-call (benchmark_world.synthetic_enabled)) 1)
+      True
+      (benchmarkConfigureReadAdapter $id)))
+
+;; The ordinary read fixture supplies explicit recommendation and success priors.
+;; Example: the success probability is derived separately from recommendation confidence.
+(= (benchmarkConfigureReadAdapter $id)
    (if (tpContains ("nars" "pln") $id)
       (let* (
          ($frame (get-state &cfv2-current-frame-id))

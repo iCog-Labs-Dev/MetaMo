@@ -18,6 +18,11 @@ def initialize(frame):
     if seed is not None:
         random.seed(seed)
     initial = value['initial_state']
+    if 'world' in initial:
+        import synthetic_world
+        import synthetic_learning
+        synthetic_world.reset(initial['world'], seed)
+        synthetic_learning.reset()
     if 'file_content' in initial:
         Path(host_config_fixture._config['allowed_files'][0]).write_text(initial['file_content'])
     return provision(frame)
@@ -27,6 +32,9 @@ def initialize(frame):
 def provision(frame):
     import host_mode_fixture
     initial = scenario()['initial_state']
+    if 'world' in initial:
+        import synthetic_world
+        return synthetic_world.provision(frame, initial)
     if 'operations' in initial or 'budgets' in initial:
         return host_mode_fixture.provision_variant(frame, initial['policy'],
             initial.get('operations'), initial.get('budgets'))
@@ -75,8 +83,66 @@ def before_cycle(cycle, message_summary):
     return 1
 
 
+# Example: ordinary file scenarios never initialize or consult the synthetic environment.
+def synthetic_enabled():
+    return int('world' in scenario()['initial_state'])
+
+
+# Example: this is called before the normal sensing/publication path, once per cycle.
+def synthetic_cycle(cycle):
+    if synthetic_enabled():
+        import synthetic_world
+        return synthetic_world.begin_cycle(cycle)
+    return 1
+
+
+# Example: the host producer supplies public sensor facts, never private success probabilities.
+def synthetic_facts(source, frame):
+    import synthetic_world
+    import synthetic_learning
+    depth = scenario()['initial_state']['world']['rule_depth']
+    return synthetic_learning.native_facts(source, frame, synthetic_world.public(), depth)
+
+
+# Example: retained intake owns the public feature snapshot that automatic feedback will update.
+def synthetic_prepare(invocation):
+    import synthetic_world
+    import synthetic_learning
+    if not scenario()['configuration']['learning']:
+        return 1
+    depth = scenario()['initial_state']['world']['rule_depth']
+    synthetic_learning.prepare(invocation, synthetic_world.public(), depth)
+    return 1
+
+
+# Example: coordinator delivery calls this only when supported learning is enabled.
+def synthetic_observe(invocation, candidate, outcome):
+    import synthetic_learning
+    synthetic_learning.observe(invocation, candidate, outcome)
+    return 1
+
+
+# Example: evaluation influence can be requested only at the declared calibration boundary.
+def synthetic_influence(cycle):
+    value = scenario()
+    config = value['configuration']
+    calibration = value['initial_state']['world']['calibration_cycles']
+    return config['influence_cap'] if config['influence'] and cycle == calibration + 1 else 0
+
+
+# Example: a rejected calibration gate stays visible rather than silently enabling influence later.
+def synthetic_activation(cycle, cap, result):
+    path = Path(os.environ['OMEGACLAW_BENCHMARK_OUTPUT']) / 'world-controls.jsonl'
+    with path.open('a') as stream:
+        stream.write(json.dumps(dict(cycle=cycle, requested_cap=cap, result=result)) + '\n')
+    return 1
+
+
 # Example: read the run-owned file independently before the handler is invoked.
 def inspect_file():
+    if synthetic_enabled():
+        import synthetic_world
+        return synthetic_world.snapshot()
     import host_config_fixture
     path = Path(host_config_fixture._config['allowed_files'][0])
     return dict(path=str(path), exists=path.is_file(), content=path.read_text() if path.is_file() else None)
