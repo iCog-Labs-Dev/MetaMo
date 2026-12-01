@@ -103,7 +103,26 @@
           (reasonerProposalToSchedulerDirective $bundle $state $proposal))))
 
 (: ExpectedCandidateOutcomeType Type)
-(: ExpectedCandidateOutcome (-> Symbol ExpectedCandidateOutcomeType))
+(: ExpectedCandidateOutcome (-> Expression Number ExpectedCandidateOutcomeType))
+(: CandidateSucceedsType Type)
+(: CandidateSucceeds (-> Expression Symbol CandidateSucceedsType))
+
+;; Recommendation truth is not a probability of success; query that claim separately.
+;; Example: absent CandidateSucceeds knowledge keeps a legacy prediction ungraded.
+(= (reasonerCandidateForecast $engine $frame $facts $candidate $limits)
+    (case (once (reasonerQuery $engine $facts (CandidateSucceeds $frame $candidate) $limits)) (
+        (((stv $probability $confidence) $_evidence)
+            (if (and (fsNumberIn $probability 0 1) (fsNumberIn $confidence 0.000000000001 1))
+                (ExpectedCandidateOutcome $candidate $probability)
+                (ExpectedCandidateOutcome $candidate)))
+        ($_ (ExpectedCandidateOutcome $candidate)))))
+
+;; Attach only a separately derived forecast; preserve recommendation support and confidence.
+;; Example: a low success probability remains negative evidence rather than being discarded.
+(= (reasonerCandidateProposal $engine $id $frame $facts $candidate $limits)
+    (let $prediction (once (reasonerCandidateForecast $engine $frame $facts $candidate $limits))
+        (once (reasonerInferProposal $engine $id $frame $facts $candidate $prediction $limits))))
+
 
 ;; Local adapter collection preserves translated Sentence truth and evidence unchanged.
 ;; Native rules must be explicitly configured; absence of rules invents no recommendation.
@@ -121,13 +140,12 @@
                 (let* (
                     ($count (min (mrcValue $limits 3) (mrcValue $limits 5)))
                     ($candidates (frameStateTake $count (map-atom $actions $action (actionId $action))))
-                    ($steps (if (== $candidates ()) 0 (floor-math (/ (mrcValue $limits 5) (size-atom $candidates)))))
+                    ($steps (if (== $candidates ()) 0 (floor-math (/ (mrcValue $limits 5) (* 2 (size-atom $candidates))))))
                     ($queue (mrcValue $limits 6))
                     ($proposals (if (or (== $steps 0) (== $queue 0)) ()
                         (filter-atom (map-atom $candidates $candidate
-                            (eval (reasonerInferProposal $engine (repr ($candidate (mrcValue $invocation 1)))
+                            (eval (reasonerCandidateProposal $engine (repr ($candidate (mrcValue $invocation 1)))
                                 (mrcValue $invocation 7) $facts $candidate
-                                (quote (ExpectedCandidateOutcome $candidate))
                                 (InferenceLimits $steps $queue $queue)))) $proposal (!= $proposal ()))))
                     ($id (mrcValue $invocation 1))
                     ($adapter (mrcValue $invocation 2))

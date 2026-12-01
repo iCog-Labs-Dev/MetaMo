@@ -7,6 +7,28 @@
 !(import! &self (library MetaMo applications/omegaclaw_v1/reasoners/reasoner_outcome_assessment))
 !(initMinimalLoopFixture)
 
+;; Explicit outcome probabilities are graded independently from recommendation confidence.
+;; Example: a known failure predicted with p=0.2 receives quality 0.96.
+!(test (candidateOutcomePredictionValid (ExpectedCandidateOutcome respond 0.8)) True)
+!(test (candidateOutcomePredictionValid (ExpectedCandidateOutcome respond)) False)
+!(test (candidateOutcomePredictionValid (ExpectedCandidateOutcome respond 1.1)) False)
+!(test (compareReasonerCandidateOutcome (ExpectedCandidateOutcome respond 0.8)
+    (CandidateOutcomeObservation respond (read-file "doc") Success))
+    (ReasonerPredictionComparison Confirmed 0.96))
+!(test (compareReasonerCandidateOutcome (ExpectedCandidateOutcome respond 0.2)
+    (CandidateOutcomeObservation respond (read-file "doc") Denied))
+    (ReasonerPredictionComparison Refuted 0.96))
+!(test (compareReasonerCandidateOutcome (ExpectedCandidateOutcome search-knowledge 0.9)
+    (CandidateOutcomeObservation respond (read-file "doc") Success))
+    (ReasonerPredictionComparison Unresolved Ungraded))
+!(test (compareReasonerCandidateOutcome (ExpectedCandidateOutcome respond 0.9)
+    (CandidateOutcomeObservation respond (read-file "doc") Uncertain))
+    (ReasonerPredictionComparison Unresolved Ungraded))
+!(test (let (CandidateOutcomeScores $brier $loss $hit) (candidateOutcomeScores 1 0)
+    (and (== $brier 1) (and (> $loss 27) (== $hit 0)))) True)
+!(test (mrcValue (defaultHostReasonerComparator "nars" "builtin-1" "ExpectedCandidateOutcome") 5)
+    compareReasonerCandidateOutcome)
+
 (= (narsRepairFacts)
    ((Sentence ((Failed demo-frame) (stv 1.0 0.9)) (observation-1))
     (Sentence ((==> (Failed demo-frame) (Recommend demo-frame repair-failure))

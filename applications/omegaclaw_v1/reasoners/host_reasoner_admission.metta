@@ -48,8 +48,9 @@
             ((GateDecision Rejected $reason)
                 (ReasonerMotivationalDecision Rejected $reason $proposal $candidate 0.0))
         )))
-        ($operation (if (== (getStatus $decision) Accepted)
-            (car-atom (hostRowsForCandidate $candidate $rows)) ()))
+        ($matches (if $fresh (hostRowsForCandidate $candidate $rows) ()))
+        ;; Rejection grants no authority, but a unique captured operation permits later factual grading.
+        ($operation (if (== (size-atom $matches) 1) (car-atom $matches) ()))
     ) (quote (HostReasonerProposalAdmission $envelope $decision $operation)))
 )
 

@@ -249,24 +249,77 @@
 ;; Receipt comparison is independent of learning even when both switches are enabled.
 ;; Example: a shadow assessment never calls updateReasonerSourceReliability.
 (= (assessEnabledHostReasonerProposalOutcome $envelope $id)
+    (if (candidateOutcomePredictionValid (getProposalPrediction (mrcValue $envelope 4)))
+        (assessHostReasonerCandidateOutcome $envelope $id)
+        (assessHostReasonerExactOutcome $envelope $id)))
+
+;; Candidate forecasting needs exact observed operation identity, not selection-causation credit.
+;; Example: rejected advice can still predict the independently valid native operation.
+(= (hostReasonerCandidateObserved $envelope $selection)
+    (let* (
+        ((HostReasonerSelection $context $invocation $decision $_) $selection)
+        ($batches (filter-atom (hostReasonerAdmissions) $batch
+            (== ((index-atom $batch 1) (index-atom $batch 2)) ($context $invocation))))
+        ($rows (if (== (size-atom $batches) 1) (index-atom (car-atom $batches) 3) ())))
+        (!= (filter-atom $rows $row
+            (and (== (index-atom $row 1) $envelope)
+                (case (index-atom $row 3) (
+                    ((HostOperation $candidate $command $_ $_ $_ $ticket)
+                        (== ($candidate $command $ticket)
+                            ((index-atom $decision 2) (index-atom $decision 3) (index-atom $decision 4))))
+                    ($_ False))))) ())))
+
+;; Trusted correlation is checked before giving a binary observation to a comparator.
+;; Example: an unexecuted alternative cannot borrow the selected operation's success.
+(= (assessHostReasonerCandidateOutcome $envelope $id)
+    (case (hostReasonerReceiptFor $id) (
+        ((HostReasonerReceipt $id $selection (OperationOutcome $decision $_ $status $result))
+            (if (hostReasonerCandidateObserved $envelope $selection)
+                (case (hostReasonerAssessmentActual $envelope $decision $status $result) (
+                    (NoAssessmentEvidence (ReasonerAssessmentDeferred InsufficientEvidence))
+                    ($actual (assessHostReasonerObservation $id $envelope $actual))))
+                (ReasonerAssessmentDeferred NoObservedAlternative)))
+        ($_ (ReasonerAssessmentRejected MissingReceipt)))))
+
+;; Exact-result assessment retains its original primary-attribution contract.
+;; Example: existing custom/exact-result routes are not broadened by candidate forecasting.
+(= (assessHostReasonerExactOutcome $envelope $id)
     (case (catch (hostReasonerReceiptFor $id)) (
         ((HostReasonerReceipt $id
             (HostReasonerSelection $_ $_ $decision (HostReasonerPrimary $primary $_ $_))
-            (OperationOutcome $decision $_ $status (DispatchResult Executed Feasible $actual)))
+            (OperationOutcome $decision $_ $status $result))
             (if (!= $envelope $primary) (ReasonerAssessmentDeferred NoObservedAlternative)
-                (if (or (== $status Success) (== $status Failure))
-                    (assessHostReasonerObservation $id $envelope $actual)
-                    (ReasonerAssessmentDeferred InsufficientEvidence))))
+                (case (hostReasonerAssessmentActual $envelope $decision $status $result) (
+                    (NoAssessmentEvidence (ReasonerAssessmentDeferred InsufficientEvidence))
+                    ($actual (assessHostReasonerObservation $id $envelope $actual))))))
         ((HostReasonerReceipt $_ $_ $_) (ReasonerAssessmentDeferred InsufficientEvidence))
         ($_ (ReasonerAssessmentRejected MissingReceipt))))
 )
+
+;; Preserve exact-result behavior while supplying outcome semantics to probability routes.
+;; Example: a correlated blocked dispatch yields Denied, not an invented execution failure.
+(= (hostReasonerAssessmentActual $envelope $decision $status $result)
+    (if (candidateOutcomePredictionValid (getProposalPrediction (mrcValue $envelope 4)))
+        (case $result (
+            ((DispatchResult Blocked $_ $_)
+                (CandidateOutcomeObservation (index-atom $decision 2) (index-atom $decision 3) Denied))
+            ((DispatchResult Executed Feasible $_)
+                (if (tpContains (Success Failure) $status)
+                    (CandidateOutcomeObservation (index-atom $decision 2) (index-atom $decision 3) $status)
+                    NoAssessmentEvidence))
+            ($_ NoAssessmentEvidence)))
+        (case $result (
+            ((DispatchResult Executed Feasible $actual)
+                (if (tpContains (Success Failure) $status) $actual NoAssessmentEvidence))
+            ($_ NoAssessmentEvidence)))))
 
 ;; Compare outside the callback and mutex; replay uses the original retained comparison.
 ;; Example: unsupported schemas stay deferred, with no reliability or engine update.
 (= (assessHostReasonerObservation $id $envelope $actual)
     (let $prior (filter-atom (hostReasonerAssessments) $row (== (index-atom $row 1) $id))
         (case $prior (
-            (($record) $record)
+            (($record) (if (== (index-atom $record 2) $envelope) $record
+                (ReasonerAssessmentRejected ConflictingAssessment)))
             (() (let $comparator (hostReasonerPredictionComparator $envelope)
                 (if (== $comparator ()) (ReasonerAssessmentDeferred UnsupportedPrediction)
                     (let* (

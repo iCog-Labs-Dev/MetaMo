@@ -4,6 +4,51 @@
     (-> Expression Expression Expression Expression Expression HostReasonerComparatorType))
 !(bind! &host-reasoner-comparators (new-state ()))
 
+(: CandidateOutcomeObservationType Type)
+(: CandidateOutcomeObservation (-> Expression Expression Symbol CandidateOutcomeObservationType))
+(: CandidateOutcomeScoresType Type)
+(: CandidateOutcomeScores (-> Number Number Number CandidateOutcomeScoresType))
+
+;; Probability is explicit; inference confidence is not a substitute for it.
+;; Example: (ExpectedCandidateOutcome respond 0.8) predicts dispatch success.
+(= (candidateOutcomePredictionValid $prediction)
+    (case $prediction (
+        ((ExpectedCandidateOutcome $operation $probability)
+            (and (is-ground $operation) (fsNumberIn $probability 0 1)))
+        ($_ False))))
+
+;; A definite denial is zero dispatch success; missing/uncertain evidence stays unknown.
+;; Example: (candidateOutcomeBinary Denied) -> 0.
+(= (candidateOutcomeBinary $status)
+    (case $status ((Success 1) (Failure 0) (Denied 0) ($_ Unknown))))
+
+;; Clip only the logarithm at 1e-12 so certain mistakes remain finite in JSON.
+;; Example: (candidateOutcomeScores 0.8 1) -> Brier 0.04, log loss about 0.223, hit 1.
+(= (candidateOutcomeScores $probability $outcome)
+    (let* (
+        ($error (- $probability $outcome))
+        ($likelihood (if (== $outcome 1) $probability (- 1 $probability)))
+        ($loss (- 0 (log-math 2.718281828459045 (max 0.000000000001 $likelihood)))))
+        (CandidateOutcomeScores (* $error $error) $loss $outcome)))
+
+;; Compare only the predicted candidate or exact operation in the correlated observation.
+;; Example: a prediction for search cannot be graded using a read result.
+(= (compareReasonerCandidateOutcome $prediction $observation)
+    (if (candidateOutcomePredictionValid $prediction)
+        (case ($prediction $observation) (
+            (((ExpectedCandidateOutcome $operation $probability)
+              (CandidateOutcomeObservation $candidate $command $status))
+                (let $outcome (candidateOutcomeBinary $status)
+                    (if (and (or (== $operation $candidate) (== $operation $command))
+                             (!= $outcome Unknown))
+                        (let (CandidateOutcomeScores $brier $_ $_)
+                            (candidateOutcomeScores $probability $outcome)
+                            (ReasonerPredictionComparison
+                                (if (== $outcome 1) Confirmed Refuted) (- 1 $brier)))
+                        (ReasonerPredictionComparison Unresolved Ungraded))))
+            ($_ (ReasonerPredictionComparison Unresolved Ungraded))))
+        (ReasonerPredictionComparison Unresolved Ungraded)))
+
 ;; Lookup never consults a process-wide active comparator or prediction-supplied function.
 ;; Example: routes for two configuration versions cannot adopt each other's evaluator.
 (= (hostReasonerComparatorFor $adapter $configuration $schema)
@@ -50,7 +95,19 @@
                         (!= $old $prior)))) True))))))
 )
 
-;; Resolve from the original invocation, with one versioned built-in exact-result route.
+;; Trusted built-ins are fixed by schema; prediction data cannot choose an evaluator.
+;; Example: candidate-outcome probability has its own versioned comparison route.
+(= (defaultHostReasonerComparator $adapter $configuration $schema)
+    (case $schema (
+        ("ExpectedOperationResult"
+            (HostReasonerComparator (adapter $adapter) (configuration-version $configuration)
+                (schema $schema) (version "exact-operation-result-1") (function compareReasonerOperationResult)))
+        ("ExpectedCandidateOutcome"
+            (HostReasonerComparator (adapter $adapter) (configuration-version $configuration)
+                (schema $schema) (version "candidate-outcome-1") (function compareReasonerCandidateOutcome)))
+        ($_ ()))))
+
+;; Resolve from the original invocation, with versioned trusted built-in routes.
 ;; Example: an undeclared prediction constructor remains unsupported even if a route exists.
 (= (hostReasonerPredictionComparator $envelope)
     (let* (
@@ -64,8 +121,6 @@
     )
         (if $declared
             (case (hostReasonerComparatorFor $adapter $configuration $schema) (
-                (() (if (== $schema "ExpectedOperationResult")
-                    (HostReasonerComparator (adapter $adapter) (configuration-version $configuration)
-                        (schema $schema) (version "exact-operation-result-1") (function compareReasonerOperationResult)) ()))
+                (() (defaultHostReasonerComparator $adapter $configuration $schema))
                 ($route $route))) ()))
 )

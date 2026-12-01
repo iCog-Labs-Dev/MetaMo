@@ -41,7 +41,7 @@ class ImportResolutionTest(unittest.TestCase):
     def test_native_reasoner_and_minimal_loop_with_bounded_stack(self):
         # Both commands bypass our import cache. The second invokes the same
         # compiler as run.sh with 64 MiB rather than its default 8 GiB stack.
-        for name, count in (("minimal_loop_test", 6), ("reasoner_integration_test", 180)):
+        for name, count in (("minimal_loop_test", 6), ("reasoner_integration_test", 189)):
             entry = REPO / f"applications/omegaclaw_v1/tests/{name}.metta"
             for runner in (["sh", str(WORKSPACE / "run.sh")],
                            ["swipl", "--stack_limit=64m", "-q", "-s",
