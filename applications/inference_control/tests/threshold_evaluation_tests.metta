@@ -44,6 +44,11 @@
      (inferenceEvaluateThresholdAware
        (inferenceControlDefaultState)
        (thresholdTestRequest $name) $budget $minimumConfidence)))
+(= (thresholdTestPolicyResult $policy $name $budget $minimumConfidence)
+   (validationValue
+     (inferenceEvaluateThreshold
+       $policy (inferenceControlDefaultState)
+       (thresholdTestRequest $name) $budget $minimumConfidence)))
 (= (thresholdTestRules $trace)
    (if (== $trace ())
        ()
@@ -60,6 +65,36 @@
          (answer ((stv 0.5208333333333334 0.65) (111 112 113)))
          (ruleApplications 2) (estimatedCost 1.25))
         (induction deduction)))
+!(test (inferenceEvaluationField
+         (thresholdTestPolicyResult premiseProxy confidenceThreshold 1 0.7) status)
+       budgetExhausted)
+!(test (inferenceEvaluationField
+         (thresholdTestPolicyResult thresholdAware confidenceThreshold 1 0.7) status)
+       answered)
+!(test (inferenceEvaluationField
+         (thresholdTestPolicyResult premiseProxy confidenceThreshold 1 0.7) answer)
+       ((stv 0.7220000000000001 0.6400000000000001) (121 122)))
+!(test (inferenceEvaluationField
+         (thresholdTestPolicyResult thresholdAware confidenceThreshold 1 0.7) answer)
+       ((stv 0.7220000000000001 0.7200000000000001) (123 124)))
+!(test (inferenceEvaluationField
+         (thresholdTestPolicyResult premiseProxy lowPriorPaths 1 0.7) answer)
+       ((stv 0.6428571428571428 0.4) (131 132)))
+!(test (inferenceEvaluationField
+         (thresholdTestPolicyResult thresholdAware lowPriorPaths 1 0.7) answer)
+       ((stv 0.6333333333333333 0.8) (133 134)))
+!(test (inferenceEvaluationField
+         (thresholdTestPolicyResult thresholdAware revisionThreshold 1 0.6) status)
+       answered)
+!(test (inferenceEvaluationField
+         (thresholdTestPolicyResult thresholdAware missingPriorDistractor 1 0.7) status)
+       answered)
+!(test (inferenceEvaluationField
+         (thresholdTestPolicyResult premiseProxy confidenceStrengthTradeoff 1 0.7) answer)
+       ((stv 0.812 0.6400000000000001) (161 162)))
+!(test (inferenceEvaluationField
+         (thresholdTestPolicyResult thresholdAware confidenceStrengthTradeoff 1 0.7) answer)
+       ((stv 0.05600000000000001 0.7200000000000001) (163 164)))
 !(test (thresholdTestSummary feedbackTradeoff 2 0.7)
        (((policy thresholdAware) (status answered)
          (answer ((stv 0.578125 0.8) (111 112 114)))
