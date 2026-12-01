@@ -102,10 +102,10 @@
    (inferenceEvaluateFixedState
      $state $request $budget (INFERENCE_CONTROL_MIN_CONFIDENCE)))
 
-(= (inferenceThresholdTransition $state $request $attempted $minimumConfidence)
+(= (inferenceThresholdTransition $policy $state $request $attempted $minimumConfidence)
    (let $batch (inferenceControlBuildBatch $request $attempted)
         (case (inferenceSelectForThreshold
-                $state $batch (inferenceRequestQuery $request) $minimumConfidence)
+                $policy $state $batch (inferenceRequestQuery $request) $minimumConfidence)
           (((validationOk $selection)
             (case (inferenceControlExecute
                     (inferencePreparation $request $batch $selection))
@@ -116,20 +116,20 @@
            ((validationError $code $details)
             (validationError $code $details))))))
 
-(= (inferenceEvaluateThresholdAwareFrom
-      $state $request $steps $budget $history $attempted $minimumConfidence)
+(= (inferenceEvaluateThresholdFrom
+      $policy $state $request $steps $budget $history $attempted $minimumConfidence)
    (let $answer (plnAnswer
                   (inferenceRequestBeliefs $request)
                   (inferenceRequestQuery $request))
         (if (inferenceAnswerAccepted $answer $minimumConfidence)
-            (inferenceThresholdResult answered $answer $history)
+            (inferenceThresholdResult $policy answered $answer $history)
             (if (>= $steps $budget)
-                (inferenceThresholdResult budgetExhausted $answer $history)
+                (inferenceThresholdResult $policy budgetExhausted $answer $history)
                 (case (inferenceThresholdTransition
-                        $state $request $attempted $minimumConfidence)
+                        $policy $state $request $attempted $minimumConfidence)
                   (((validationOk $outcome)
-                    (inferenceEvaluateThresholdAwareFrom
-                      (inferenceOutcomeState $outcome)
+                    (inferenceEvaluateThresholdFrom
+                      $policy (inferenceOutcomeState $outcome)
                       (inferenceOutcomeNextRequest $outcome)
                       (+ $steps 1) $budget
                       (append $history ($outcome))
@@ -138,23 +138,31 @@
                             (inferenceOutcomeExecution $outcome))))
                       $minimumConfidence))
                    ((validationError empty-candidates $details)
-                    (inferenceThresholdResult noCandidates $answer $history))
+                    (inferenceThresholdResult $policy noCandidates $answer $history))
                    ((validationError $code $details)
                     (validationError $code $details))))))))
 
-(= (inferenceThresholdResult $status $answer $history)
+(= (inferenceThresholdResult $policy $status $answer $history)
    (let $trace (inferenceOutcomeTrace $history)
         (validationOk
-          (inferenceEvaluation thresholdAware $status $answer
+          (inferenceEvaluation $policy $status $answer
                                (length $trace) (inferenceTraceCost $trace) $trace))))
 
-(= (inferenceEvaluateThresholdAware $state $request $budget $minimumConfidence)
+(= (inferenceEvaluateThreshold $policy $state $request $budget $minimumConfidence)
    (if (< $budget 0)
        (validationError invalid-step-budget $budget)
        (if (inferenceValidMinimumConfidence $minimumConfidence)
-           (inferenceEvaluateThresholdAwareFrom
-             $state $request 0 $budget () () $minimumConfidence)
+           (inferenceEvaluateThresholdFrom
+             $policy $state $request 0 $budget () () $minimumConfidence)
            (validationError invalid-minimum-confidence $minimumConfidence))))
+
+(= (inferenceEvaluateThresholdAware $state $request $budget $minimumConfidence)
+   (inferenceEvaluateThreshold
+     thresholdAware $state $request $budget $minimumConfidence))
+
+(= (inferenceEvaluatePremiseProxy $state $request $budget $minimumConfidence)
+   (inferenceEvaluateThreshold
+     premiseProxy $state $request $budget $minimumConfidence))
 
 (= (inferenceEvaluateThresholdAware $state $request $budget)
    (inferenceEvaluateThresholdAware

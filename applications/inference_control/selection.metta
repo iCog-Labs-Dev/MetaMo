@@ -76,32 +76,36 @@
 
 (= (INFERENCE_ACCEPTANCE_BONUS) 0.05)
 
-;; Premise confidence guides selection; derived confidence decides acceptance.
-(= (inferenceThresholdScore $assessment $query $minimumConfidence)
+(= (inferenceThresholdScore $policy $assessment $query $minimumConfidence)
    (+ (inferenceAssessmentScore $assessment)
       (let $annotation (inferenceAssessmentAnnotation $assessment)
            (if (and (== (inferenceAnnotationTerm $annotation) $query)
-                    (>= (featureMapGet
-                          (inferenceAnnotationFeatures $annotation)
-                          premise_confidence 0.0)
+                    (>= (case $policy
+                          ((premiseProxy
+                            (featureMapGet
+                              (inferenceAnnotationFeatures $annotation)
+                              premise_confidence 0.0))
+                           (thresholdAware
+                            (inferenceEstimatedConclusionConfidence
+                              (inferenceAnnotationProposal $annotation)))))
                         $minimumConfidence))
                (INFERENCE_ACCEPTANCE_BONUS)
                0.0))))
 
 (= (inferenceBestThresholdAssessmentFrom
-      $query $minimumConfidence $best $remaining)
+      $policy $query $minimumConfidence $best $remaining)
    (if (== $remaining ())
        $best
        (let* (($current (car-atom $remaining))
               ($rest (cdr-atom $remaining)))
-             (if (> (inferenceThresholdScore $current $query $minimumConfidence)
-                    (inferenceThresholdScore $best $query $minimumConfidence))
+             (if (> (inferenceThresholdScore $policy $current $query $minimumConfidence)
+                    (inferenceThresholdScore $policy $best $query $minimumConfidence))
                  (inferenceBestThresholdAssessmentFrom
-                   $query $minimumConfidence $current $rest)
+                   $policy $query $minimumConfidence $current $rest)
                  (inferenceBestThresholdAssessmentFrom
-                   $query $minimumConfidence $best $rest)))))
+                   $policy $query $minimumConfidence $best $rest)))))
 
-(= (inferenceSelectForThreshold $state $batch $query $minimumConfidence)
+(= (inferenceSelectForThreshold $policy $state $batch $query $minimumConfidence)
    (case (inferenceAssessBatch $state $batch)
      (((validationOk $assessments)
        (if (== $assessments ())
@@ -109,11 +113,14 @@
            (validationOk
              (inferenceSelection
                (inferenceBestThresholdAssessmentFrom
-                 $query $minimumConfidence
+                 $policy $query $minimumConfidence
                  (car-atom $assessments) (cdr-atom $assessments))
                $assessments))))
       ((validationError $code $details)
        (validationError $code $details)))))
+
+(= (inferenceSelectForThreshold $state $batch $query $minimumConfidence)
+   (inferenceSelectForThreshold thresholdAware $state $batch $query $minimumConfidence))
 
 (= (inferenceSelect $state $batch)
    (case (inferenceAssessBatch $state $batch)

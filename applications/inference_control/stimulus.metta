@@ -113,6 +113,69 @@
         (Sentence ($term2 (stv $strength2 $confidence2)) $evidence2)))
    (min $confidence1 $confidence2))
 
+(= (inferenceLinkConfidence $rule $a $b $c
+      (stv $firstStrength $firstConfidence)
+      (stv $secondStrength $secondConfidence))
+   (case ((collapse (plnTermStv $a))
+          (collapse (plnTermStv $b))
+          (collapse (plnTermStv $c)))
+     (((((stv $as $ac)) ((stv $bs $bc)) ((stv $cs $cc)))
+       (if (case $rule
+             ((deduction
+               (and (plnConditionalConsistent $as $bs $firstStrength)
+                    (plnConditionalConsistent $bs $cs $secondStrength)))
+              (induction
+               (if (<= $bs 0.0)
+                   False
+                   (and (plnConditionalConsistent $as $bs $firstStrength)
+                        (and (plnConditionalConsistent $as $cs $secondStrength)
+                             (plnConditionalConsistent $bs $as
+                               (/ (* $firstStrength $as) $bs))))))
+              (abduction
+               (if (<= $cs 0.0)
+                   False
+                   (and (plnConditionalConsistent $as $cs $firstStrength)
+                        (and (plnConditionalConsistent $bs $cs $secondStrength)
+                             (plnConditionalConsistent $cs $bs
+                               (/ (* $secondStrength $bs) $cs))))))))
+           (min $ac (min $bc (min $cc
+             (min $firstConfidence $secondConfidence))))
+           0.0))
+      ($_ 0.0))))
+
+(= (inferenceEstimatedConclusionConfidence
+      (plnProposal deduction
+        (Sentence (($relation $a $b) $first) $e1)
+        (Sentence (($relation $b $c) $second) $e2)))
+   (inferenceLinkConfidence deduction $a $b $c $first $second))
+(= (inferenceEstimatedConclusionConfidence
+      (plnProposal induction
+        (Sentence (($relation $a $b) $first) $e1)
+        (Sentence (($relation $a $c) $second) $e2)))
+   (inferenceLinkConfidence induction $a $b $c $first $second))
+(= (inferenceEstimatedConclusionConfidence
+      (plnProposal abduction
+        (Sentence (($relation $a $c) $first) $e1)
+        (Sentence (($relation $b $c) $second) $e2)))
+   (inferenceLinkConfidence abduction $a $b $c $first $second))
+(= (inferenceEstimatedConclusionConfidence
+      (plnProposal modus-ponens
+        (Sentence ($term (stv $s1 $c1)) $e1)
+        (Sentence ((Implication $term $goal) (stv $s2 $c2)) $e2)))
+   (* $c1 $c2))
+(= (inferenceEstimatedConclusionConfidence
+      (plnProposal revision
+        (Sentence ($term (stv $s1 $c1)) $e1)
+        (Sentence ($term (stv $s2 $c2)) $e2)))
+   (if (>= $c1 1.0)
+       $c1
+       (if (>= $c2 1.0)
+           $c2
+           (let* (($w1 (/ $c1 (- 1.0 $c1)))
+                  ($w2 (/ $c2 (- 1.0 $c2)))
+                  ($w (+ $w1 $w2)))
+                 (if (<= $w 0.0) 0.0 (/ $w (+ $w 1.0)))))))
+
 (= (inferenceEstimatedCost (plnProposal $type $first $second))
    (case $type (
      (deduction 0.5)
