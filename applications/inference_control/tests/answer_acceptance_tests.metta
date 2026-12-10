@@ -30,7 +30,7 @@
 !(import! &self ../outcome)
 !(import! &self ../reasoning_loop)
 
-!(import! &self ../evaluation)
+!(import! &self ../evaluations/evaluation)
 
 (= (acceptanceTestRequest)
    (inferenceRequest Answer

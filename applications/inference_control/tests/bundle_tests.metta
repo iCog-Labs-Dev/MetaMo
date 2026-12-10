@@ -57,14 +57,14 @@
          (bundleBuildCandidates
            (inferenceControlBundle)
            (inferenceControlDefaultState)
-           (bundleTestRequest))) 2)
+           (bundleTestRequest))) 6)
 !(test (validationIsOk
          (inferenceControlPrepare
            (inferenceControlDefaultState) (bundleTestRequest))) True)
 !(test (length
          (inferenceBatchCandidates
-           (inferencePreparationBatch (bundleTestPrepared)))) 2)
-!(test (inferencePreparationNextIndex (bundleTestPrepared)) 42)
+           (inferencePreparationBatch (bundleTestPrepared)))) 6)
+!(test (inferencePreparationNextIndex (bundleTestPrepared)) 46)
 !(test (candidateId (inferencePreparationCandidate (bundleTestPrepared)))
        inference_40)
 !(test (inferencePreparationProposal (bundleTestPrepared))

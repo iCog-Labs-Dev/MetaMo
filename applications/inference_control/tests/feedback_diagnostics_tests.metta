@@ -1,4 +1,4 @@
-!(import! &self ../examples/feedback_diagnostics)
+!(import! &self ../evaluations/feedback_diagnostics)
 
 (= (feedbackDiagnosticPreferred $state)
    (let (($firstRule $firstScore) ($secondRule $secondScore))

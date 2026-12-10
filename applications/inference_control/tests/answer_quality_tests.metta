@@ -1,0 +1,65 @@
+!(import! &self ../../../core/validation)
+!(import! &self ../../../core/schema)
+!(import! &self ../../../core/features)
+!(import! &self ../../../core/state)
+!(import! &self ../../../core/helper)
+!(import! &self "../../../core/helpers.py")
+!(import! &self ../../../core/runtime)
+!(import! &self ../../common/openpsi_conventions)
+!(import! &self ../../../openpsi/profile)
+!(import! &self ../../../openpsi/appraisal)
+!(import! &self ../../../magus/correlation)
+!(import! &self ../../../magus/profile)
+!(import! &self ../../../magus/goal_change)
+!(import! &self ../../../magus/decision)
+!(import! &self ../../../dynamics/stability)
+!(import! &self ../../../dynamics/coherence)
+!(import! &self ../../../category/diagnostics)
+!(import! &self ../../../category/functors)
+!(import! &self ../../../category/bimonad)
+!(import! &self ../schema)
+!(import! &self ../state)
+!(import! &self ../pln)
+!(import! &self ../stimulus)
+!(import! &self ../planning)
+!(import! &self ../appraisal_profile)
+!(import! &self ../decision_profile)
+!(import! &self ../selection)
+!(import! &self ../bundle)
+!(import! &self ../execution)
+!(import! &self ../outcome)
+!(import! &self ../reasoning_loop)
+!(import! &self ../evaluations/evaluation)
+!(import! &self ../evaluations/evaluation_scenarios)
+!(import! &self ../evaluations/evaluation_quality)
+
+(= (plnTermStv LowA) (stv 0.2 0.9))
+(= (plnTermStv LowB) (stv 0.3 0.4))
+(= (plnTermStv LowC) (stv 0.5 0.9))
+(= (plnTermStv HighB) (stv 0.4 0.9))
+
+!(test (inferenceQualityClass answered 0.056 positive) incorrect)
+!(test (inferenceQualityClass answered 0.056 negative) correct)
+!(test (inferenceQualityClass budgetExhausted 0.812 positive) unanswered)
+!(test (inferenceQualityOutcomeFor
+         (inferenceQualityCompare
+           (inferenceQualityFixture conflictingEvidence))
+         thresholdAware)
+       (inferenceQualityOutcome answered 0.05600000000000001
+                                0.7200000000000001 incorrect 1 0.25))
+!(test (inferenceQualityMetric
+         (inferenceQualityOutcomeFor
+           (inferenceQualityCompare
+             (inferenceQualityFixture negativeAlarm))
+           thresholdAware)
+         correct)
+       1)
+!(test (inferenceQualityMetric
+         (inferenceQualityOutcomeFor
+           (inferenceQualityCompare
+             (inferenceQualityFixture lowPriorDeduction))
+           thresholdAware)
+         correct)
+       1)
+!(test (inferenceQualitySum thresholdAware errors
+         (inferenceQualityComparisons)) 0)

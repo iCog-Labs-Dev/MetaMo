@@ -30,8 +30,8 @@
 !(import! &self ../outcome)
 !(import! &self ../reasoning_loop)
 
-!(import! &self ../evaluation)
-!(import! &self ../evaluation_scenarios)
+!(import! &self ../evaluations/evaluation)
+!(import! &self ../evaluations/evaluation_scenarios)
 
 (= (plnTermStv EvalA) (stv 0.2 0.9))
 (= (plnTermStv EvalB) (stv 0.3 0.9))
