@@ -1,0 +1,95 @@
+!(import! &self ../../../core/validation)
+!(import! &self ../../../core/schema)
+!(import! &self ../../../core/features)
+!(import! &self ../../../core/state)
+!(import! &self ../../../core/helper)
+!(import! &self "../../../core/helpers.py")
+!(import! &self ../../../core/runtime)
+!(import! &self ../../common/openpsi_conventions)
+!(import! &self ../../../openpsi/profile)
+!(import! &self ../../../openpsi/appraisal)
+!(import! &self ../../../magus/correlation)
+!(import! &self ../../../magus/profile)
+!(import! &self ../../../magus/goal_change)
+!(import! &self ../../../magus/decision)
+!(import! &self ../../../dynamics/stability)
+!(import! &self ../../../dynamics/coherence)
+!(import! &self ../../../category/diagnostics)
+!(import! &self ../../../category/functors)
+!(import! &self ../../../category/bimonad)
+!(import! &self ../schema)
+!(import! &self ../state)
+!(import! &self ../pln)
+!(import! &self ../stimulus)
+!(import! &self ../planning)
+!(import! &self ../appraisal_profile)
+!(import! &self ../decision_profile)
+!(import! &self ../selection)
+!(import! &self ../bundle)
+!(import! &self ../execution)
+!(import! &self ../outcome)
+!(import! &self ../reasoning_loop)
+!(import! &self ../evaluations/evaluation)
+!(import! &self ../evaluations/evaluation_scenarios)
+!(import! &self ../evaluations/evaluation_quality)
+!(import! &self ../evaluations/evaluation_feedback)
+
+!(import! &self ../evaluations/validation_cases)
+!(import! &self ../evaluations/answer_validation)
+
+(= (plnTermStv RecordedV) (stv 0.5 0.95))
+(= (plnTermStv VerifiedV) (stv 0.5 0.95))
+(= (plnTermStv AuthorizedV) (stv 0.5 0.95))
+(= (plnTermStv AccessV) (stv 0.5 0.95))
+(= (plnTermStv RecordV) (stv 0.5 0.95))
+(= (plnTermStv CorruptV) (stv 0.5 0.95))
+(= (plnTermStv SensorV) (stv 0.5 0.95))
+(= (plnTermStv SignalV) (stv 0.5 0.95))
+(= (plnTermStv CacheV) (stv 0.5 0.95))
+(= (plnTermStv ReadyV) (stv 0.5 0.95))
+
+
+(= (answerValidationTestOutcome $name $budget $threshold $policy)
+   (let (answerValidationRun $case $expected $order $steps $confidence $mode $outcome $rules)
+        (answerValidationCompare $name original $budget $threshold $policy)
+        $outcome))
+
+!(test (length (ANSWER_VALIDATION_CASES)) 10)
+!(test (length (ANSWER_VALIDATION_POLICIES)) 6)
+!(test (car-atom (answerValidationFixture conflictPositive)) positive)
+!(test (car-atom (answerValidationFixture conflictNegative)) negative)
+!(test (feedbackBenchmarkMetric
+         (answerValidationTestOutcome revisionPositive 1 0.7 defaultDynamic) correct) 1)
+!(test (feedbackBenchmarkMetric
+         (answerValidationTestOutcome revisionNegative 1 0.7 thresholdFixed) correct) 1)
+!(test (feedbackBenchmarkMetric
+         (answerValidationTestOutcome revisionPositive 3 0.85 defaultFixed) unanswered) 1)
+!(test (feedbackBenchmarkMetric
+         (answerValidationTestOutcome weakPositive 5 0.7 thresholdDynamic) unanswered) 1)
+!(test (feedbackBenchmarkMetric
+         (answerValidationTestOutcome weakNegative 5 0.7 confidenceFirst) unanswered) 1)
+!(test (feedbackBenchmarkMetric
+         (answerValidationTestOutcome chainPositive 1 0.7 queryRelevance) unanswered) 1)
+!(test (feedbackBenchmarkMetric
+         (feedbackBenchmarkOutcomeFrom negative (inferenceRequest AccessV () 0)
+           (validationOk (inferenceEvaluation test answered ((stv 0.2 0.9) (1)) 0 0.0 ())))
+         correct) 1)
+!(test (feedbackBenchmarkMetric
+         (feedbackBenchmarkOutcomeFrom positive (inferenceRequest AccessV () 0)
+           (validationOk (inferenceEvaluation test answered ((stv 0.2 0.9) (1)) 0 0.0 ())))
+         incorrect) 1)
+
+(= (answerValidationTestRows)
+   ((answerValidationRun one positive original 1 0.7 defaultDynamic
+      (feedbackBenchmarkOutcome answered ((stv 0.8 0.9) (1)) correct 1 0.25 2) (modus-ponens))
+    (answerValidationRun two negative original 1 0.7 defaultDynamic
+      (feedbackBenchmarkOutcome answered ((stv 0.8 0.9) (2)) incorrect 1 0.25 3) (modus-ponens))
+    (answerValidationRun three negative original 3 0.7 defaultDynamic
+      (feedbackBenchmarkOutcome noCandidates () unanswered 0 0.0 0) ())))
+!(test (answerValidationSummary defaultDynamic 1 (answerValidationTestRows))
+       ((policy defaultDynamic) (budget 1) (settings 2)
+        (correct 1) (incorrect 1) (unanswered 0) (errors 0)
+        (applications 2) (estimatedCost 0.5) (freshProposals 5)))
+!(test (answerValidationSum errors
+         ((feedbackBenchmarkOutcome (error invalid-step-budget -1) () error 0 0.0 0)))
+       1)
