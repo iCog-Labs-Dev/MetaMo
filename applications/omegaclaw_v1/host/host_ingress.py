@@ -68,11 +68,13 @@ def classify_message(message):
         return 'InvalidInput'
     prefix, separator, body = message.strip().partition(':')
     kinds = {'follow-up': 'FollowUp', 'cancel': 'Cancel', 'replace': 'Replace',
-             'correction': 'Correction'}
+             'correction': 'Correction', 'relation': 'RelationAnswer'}
     if prefix.casefold() not in kinds or not separator:
         return 'NewTask'
     if prefix.casefold() == 'correction':
         return 'Correction' if parse_correction(message) is not None else 'InvalidInput'
+    if prefix.casefold() == 'relation':
+        return 'RelationAnswer' if body.strip().casefold() in ('yes', 'no') else 'InvalidInput'
     return kinds[prefix.casefold()] if body.strip() else 'InvalidInput'
 
 
@@ -124,3 +126,12 @@ def replace_change(message):
         return '(HostInput Held InvalidInput)'
     summary = message.strip().partition(':')[2].strip()
     return encode(record('Superseded', str(uuid4()), summary, 'Explicit user replacement'))
+
+
+# Example: relation_answer('relation: no') -> (RelationAnswer Refuted).
+def relation_answer(message):
+    """Map an explicit yes/no answer to user evidence; anything else is held."""
+    if classify_message(message) != 'RelationAnswer':
+        return '(HostInput Held InvalidInput)'
+    answer = message.strip().partition(':')[2].strip().casefold()
+    return '(RelationAnswer ' + ('Confirmed' if answer == 'yes' else 'Refuted') + ')'

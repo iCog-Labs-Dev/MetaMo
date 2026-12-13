@@ -71,6 +71,13 @@ class ResponsePreparationTests(unittest.TestCase):
             self.assertEqual(host.resolve_read_reference(value), '""')
         self.llm.callProvider.assert_not_called()
 
+    def test_relation_questions_name_both_frames_and_the_reply_syntax(self):
+        self.assertEqual(host.relation_question('DuplicateOf', 'Summarize A', 'Summarize B'),
+                         'Is "Summarize A" the same task as "Summarize B"? '
+                         'Reply "relation: yes" or "relation: no".')
+        self.assertIn('continue', host.relation_question('ContinuationOf', 'A', 'B'))
+        self.assertIn('replace', host.relation_question('Supersedes', 'A', 'B'))
+
     def test_uses_existing_provider_and_exact_observed_content(self):
         self.observations.append(read_outcome(2, 'second file\n"quoted" content'))
         before = copy.deepcopy((self.context, self.observations))
@@ -395,6 +402,36 @@ class ResponseQueueTests(unittest.TestCase):
                 ('owner', 'request', [{'path': '/a', 'content': 'changed'}], self.destination),
                 ('owner', 'request', evidence, {'channel': 'local', 'recipient': 'other'})):
             self.assertNotEqual(key, host._answer_key(owner, request, rows, destination))
+
+
+class RelationQuestionPublicationTests(unittest.TestCase):
+    """The relation question is captured and published through the clarification path."""
+
+    def test_pending_question_is_captured_and_published_as_clarification(self):
+        janus = Mock()
+        janus.query_once.side_effect = [
+            {'truth': True, 'Owner': '(owner)', 'Contract': '(RelationQuestion "a" "b" DuplicateOf 1)',
+             'Type': 'DuplicateOf', 'First': 'Summarize A', 'Second': 'Summarize B'},
+            {'truth': True, 'Epoch': 3, 'Snapshot': '(snapshot)', 'ContextSource': '(context)'},
+            {'truth': True},
+        ]
+        with patch.dict(sys.modules, {'janus': janus}):
+            published = host._prepare_relation_question({'channel': 'local', 'recipient': 'stdout'})
+        self.assertTrue(published)
+        view, capture, publish = janus.query_once.call_args_list
+        self.assertTrue(view.args[0].startswith('hostRelationQuestionView('))
+        self.assertEqual(capture.args[1]['Contract'], '(RelationQuestion "a" "b" DuplicateOf 1)')
+        inputs = publish.args[1]
+        self.assertEqual(inputs['Readiness'], 'RelationQuestion')
+        self.assertIn('Is \\"Summarize A\\" the same task as \\"Summarize B\\"?', inputs['PreparedSource'])
+        self.assertIn('ask-clarification', inputs['Template'])
+
+    def test_no_pending_question_publishes_nothing(self):
+        janus = Mock()
+        janus.query_once.return_value = {'truth': False}
+        with patch.dict(sys.modules, {'janus': janus}):
+            self.assertFalse(host._prepare_relation_question({'channel': 'local', 'recipient': 'stdout'}))
+        self.assertEqual(janus.query_once.call_count, 1)
 
 
 if __name__ == '__main__':

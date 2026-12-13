@@ -124,3 +124,15 @@ hostCaptureOperations(Rows) :-
           )
       ;   Rows = []
       )).
+
+% Example: hostRelationQuestionView(Owner, Contract, Type, First, Second) succeeds
+% when an Unresolved relation still awaits its one user question and a response
+% owner exists. First and Second describe the two frames for the question text.
+hostRelationQuestionView(Owner, Contract, Type, First, Second) :-
+    with_mutex(omegaclaw_dispatch,
+      (   mm_relation_question_current(A, B, Type, Revision, 'Pending'),
+          mm_response_context(_, OwnerTerm), swrite(OwnerTerm, Owner),
+          swrite(['RelationQuestion',A,B,Type,Revision], Contract),
+          eval([hostRelationSummary, A], First),
+          eval([hostRelationSummary, B], Second)
+      )).

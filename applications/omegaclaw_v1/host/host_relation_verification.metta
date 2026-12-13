@@ -151,6 +151,23 @@
     )
 )
 
+;; One pending or asked user question about one relation at one evidence revision.
+(: RelationQuestionType Type)
+(: RelationQuestion (-> Atom Atom Symbol Number Symbol RelationQuestionType))
+(: NoRelationQuestion RelationQuestionType)
+
+!(bind! &relation-question (new-state NoRelationQuestion))
+
+;; An Unresolved host check leaves one question for the user; decisive results
+;; leave none. The question is tied to the evidence revision it was raised at.
+;; Example: (hostRememberRelationQuestion "a" "b" DuplicateOf Unresolved 1) -> Pending question
+(= (hostRememberRelationQuestion $a $b $type $status $revision)
+    (if (== $status Unresolved)
+        (change-state! &relation-question (RelationQuestion $a $b $type $revision Pending))
+        True
+    )
+)
+
 ;; Check one relation and record the result as host-check evidence at the
 ;; revision the check saw, so a concurrent or repeated delivery is rejected.
 ;; Example: (hostVerifyRelation relation) -> (RelationVerified "a" "b" DuplicateOf Refuted (parent-child))
@@ -163,7 +180,13 @@
         )
         (case $recorded
             (
-                ((RelationEvidenceRecorded $_ $_ $_ $_ $_) (RelationVerified $a $b $type $status $basis))
+                (
+                    (RelationEvidenceRecorded $_ $_ $_ $_ $next)
+                    (progn
+                        (hostRememberRelationQuestion $a $b $type $status $next)
+                        (RelationVerified $a $b $type $status $basis)
+                    )
+                )
                 ((RelationEvidenceRejected $reason) (RelationVerificationSkipped $reason))
             )
         )
@@ -179,6 +202,82 @@
         (
             (None (RelationVerificationSkipped NoPendingRelation))
             ($relation (hostVerifyRelation $relation))
+        )
+    )
+)
+
+;; ---------------------------------------------------------------------------
+;; User fallback for Unresolved relations
+;; ---------------------------------------------------------------------------
+
+;; A short description of a frame for the user question: its first deliverable,
+;; or its ID when it has none.
+;; Example: (hostRelationSummary "frame-a") -> "Summarize the report"
+(= (hostRelationSummary $id)
+    (case (hostRelationFacts (hostRelationFrame $id))
+        (
+            ((FrameFacts $_ $_ $deliverables $_) (hostRelationFirstText $deliverables $id))
+            ($_ $id)
+        )
+    )
+)
+
+;; The first item of a nonempty list, or the fallback.
+;; Example: (hostRelationFirstText ("x" "y") "f") -> "x"
+(= (hostRelationFirstText $items $fallback)
+    (case (get-metatype $items)
+        (
+            (Expression (hostRelationFirstOf $items $fallback))
+            ($_ $fallback)
+        )
+    )
+)
+
+;; The head of an expression, or the fallback for the empty expression.
+;; Example: (hostRelationFirstOf () "f") -> "f"
+(= (hostRelationFirstOf $items $fallback)
+    (if (== $items ())
+        $fallback
+        (car-atom $items)
+    )
+)
+
+;; Record an explicit user answer to the question that was asked. The answer
+;; counts only while the relation is still Unresolved at the asked revision;
+;; anything else is held and changes nothing.
+;; Example: after asking, (hostRecordRelationAnswer (RelationAnswer Refuted)) -> (HostInput RelationAnswerRecorded ...)
+(= (hostRecordRelationAnswer $answer)
+    (case ((get-state &relation-question) $answer)
+        (
+            (
+                ((RelationQuestion $a $b $type $revision Asked) (RelationAnswer $status))
+                (hostApplyRelationAnswer $a $b $type $revision $status)
+            )
+            ((NoRelationQuestion $_) (HostInput Held NoPendingRelationQuestion))
+            (((RelationQuestion $_ $_ $_ $_ Pending) $_) (HostInput Held NoPendingRelationQuestion))
+            ($_ (HostInput Held InvalidInput))
+        )
+    )
+)
+
+;; Write the user's answer at the asked revision; a stale question is held.
+;; Example: (hostApplyRelationAnswer "a" "b" DuplicateOf 1 Confirmed) -> (HostInput RelationAnswerRecorded "a" "b" DuplicateOf Confirmed)
+(= (hostApplyRelationAnswer $a $b $type $revision $status)
+    (case (cfv2-record-relation-evidence $a $b $type $revision $status user (answer))
+        (
+            (
+                (RelationEvidenceRecorded $_ $_ $_ $_ $_)
+                (progn
+                    (change-state! &relation-question NoRelationQuestion)
+                    (HostInput RelationAnswerRecorded $a $b $type $status)
+                )
+            )
+            ($_
+                (progn
+                    (change-state! &relation-question NoRelationQuestion)
+                    (HostInput Held StaleRelationQuestion)
+                )
+            )
         )
     )
 )

@@ -86,6 +86,7 @@
     (case ($kind (commitmentSnapshot))
         (
             ((InvalidInput $_) (HostInput Held InvalidInput))
+            ((RelationAnswer $_) (HostInput RelationAnswer))
             (($_ (CommitmentSnapshot $id $frame $revision Open $_))
                 (hostIngressOpenDecision $kind $id $frame $revision))
             ($_ (hostIngressUnownedDecision $kind))
@@ -153,6 +154,8 @@
                 (hostIngressReplacement $decision $message))
             ((HostInput Correction $_ $_ $_)
                 (hostIngressCorrection $decision $message))
+            ((HostInput RelationAnswer)
+                (hostRecordRelationAnswer (sread (py-call (host_ingress.relation_answer $message)))))
             ((HostInput Cancel $_ $_ $_)
                 (progn
                     (change-state! &last-host-followup ())
@@ -197,6 +200,7 @@
             ((HostInput Held $_) False)
             ((HostInput Cancelled $_ $_ $_) False)
             ((HostInput CorrectionRecorded $_) False)
+            ((HostInput RelationAnswerRecorded $_ $_ $_ $_) False)
             ($_ (get-state &core-loop-new-message))
         )
     )

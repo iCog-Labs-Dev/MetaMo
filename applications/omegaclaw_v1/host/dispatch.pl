@@ -267,6 +267,17 @@ mm_response_contract('', _) :- !.
 mm_response_contract(Source, Owner) :-
     sread(Source, Expected), mm_response_proof(Expected, Owner).
 
+% Example: a relation question stays valid only while that relation is still
+% Unresolved at the asked evidence revision.
+mm_response_proof(Expected, _Owner) :-
+    Expected = ['RelationQuestion',A,B,Type,Revision], !,
+    mm_relation_question_current(A, B, Type, Revision, _).
+
+mm_relation_question_current(A, B, Type, Revision, State) :-
+    eval(['get-state','&relation-question'], ['RelationQuestion',A,B,Type,Revision,State]),
+    eval(['cfv2-relation-evidence-status',A,B,Type], 'Unresolved'),
+    eval(['cfv2-relation-evidence-revision',A,B,Type], Revision).
+
 % Example: the retained read proof cannot be replaced while inference is running.
 mm_response_proof(Expected, Owner) :-
     Expected=['ContinuationEvidence'|_], !,
@@ -357,6 +368,8 @@ mm_response_readiness('ReadEvidence', Contract, Owner, Task, ['ReadEvidenceReady
     mm_response_contract(Contract,Owner).
 mm_response_readiness('RequirementClarification', Contract, Owner, _, 'RequirementClarification') :-
     Contract \== '', mm_response_contract(Contract,Owner).
+mm_response_readiness('RelationQuestion', Contract, Owner, _, 'RelationQuestion') :-
+    Contract \== '', mm_response_contract(Contract,Owner).
 mm_response_readiness('', '', _, _, 'NoReadReadiness').
 
 % Example: validated response text is wrapped by the existing fixed send catalog.
@@ -390,7 +403,15 @@ mm_response_publish(ExpectedOwner, Contract, ContextSource, Snapshot, Epoch,
             (Readiness == 'RequirementClarification'
              -> eval(['change-state!','&host-clarification-question',
                       [quote,['RequirementClarificationOwner',Owner,Context]]],_)
+             ; Readiness == 'RelationQuestion'
+             -> mm_relation_question_asked(Contract)
              ; true))))).
+
+% Publishing a relation question marks it asked, so it is asked at most once.
+mm_relation_question_asked(Contract) :-
+    sread(Contract, ['RelationQuestion',A,B,Type,Revision]),
+    eval(['change-state!','&relation-question',
+          [quote,['RelationQuestion',A,B,Type,Revision,'Asked']]], _).
 
 % Example: Core updates next-wake-at after capture and before command generation.
 % This scheduling timestamp grants no authority. Preserve every other field,
@@ -513,9 +534,6 @@ mm_completion_install(Source) :-
     retractall(mm_completion_policy(_,_)),
     assertz(mm_completion_policy(Criterion,Destination)).
 
-% Example: only a real selected, prepared answer can publish completion.
-% Preserve the existing hook name for callers; read plans use the F2.5 read contract.
-% Reuse Core's immutable ticket/result and F2.6 replay/transaction handling.
 % Example: completeHostFrame(R) reconciles terminal commitment bookkeeping before
 % the next task is admitted. Failure is an error, never a silent skip.
 completeHostFrame(Result) :-
@@ -557,6 +575,9 @@ mm_commitment_for_frame(Frame, Summary, Result) :-
         mm_commitment_open(NewId, Frame, Summary, Result)
     ).
 
+% Example: only a real selected, prepared answer can publish completion.
+% Preserve the existing hook name for callers; read plans use the F2.5 read contract.
+% Reuse Core's immutable ticket/result and F2.6 replay/transaction handling.
 completeHostConversation(Result) :-
     with_mutex(omegaclaw_dispatch,
       ((mm_conversation_completion(Requirements,Evidence,Ticket);

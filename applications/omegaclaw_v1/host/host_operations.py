@@ -197,6 +197,8 @@ def _queue_automatic_response():
     destination = response_destination()
     if destination is None or _pending_response is not None:
         return
+    if _prepare_relation_question(destination):
+        return
     if _queue_continuation_response(destination):
         return
     current = janus.query_once(
@@ -227,33 +229,65 @@ def _queue_automatic_response():
 # Example: uncertain intent produces one bounded question through normal send admission.
 def _prepare_requirement_clarification(current, request, destination):
     import janus
-    from host_dispatch_config import binding
-    from host_records import encode, record
     global _automatic_attempt
     attempt = _answer_key(current['Owner'], request, [], destination)
     if attempt == _automatic_attempt:
         return
     _automatic_attempt = attempt
     proof = janus.query_once('mm_response_clarification_source(Owner, Source)',
-                            {'Owner': current['Owner']})
+                             {'Owner': current['Owner']})
     if not proof.get('truth', False):
         return
+    text = 'Could you clarify what you want me to do? Please describe the task or give an example.'
+    return _publish_question(current['Owner'], proof['Source'], text, destination,
+                             'RequirementClarification', attempt)
+
+
+RELATION_QUESTIONS = {
+    'DuplicateOf': 'Is "{first}" the same task as "{second}"?',
+    'ContinuationOf': 'Does "{first}" continue "{second}"?',
+    'Supersedes': 'Does "{first}" replace "{second}"?',
+}
+
+
+# Example: relation_question('DuplicateOf', 'A', 'B') asks whether A and B are one task.
+def relation_question(kind, first, second):
+    question = RELATION_QUESTIONS[kind].format(first=first, second=second)
+    return question + ' Reply "relation: yes" or "relation: no".'
+
+
+# Example: an Unresolved relation check asks the user once through clarification.
+def _prepare_relation_question(destination):
+    import janus
+    view = janus.query_once('hostRelationQuestionView(Owner, Contract, Type, First, Second)')
+    if not view.get('truth', False) or view.get('Type') not in RELATION_QUESTIONS:
+        return False
+    text = relation_question(view['Type'], view['First'], view['Second'])
+    key = _answer_key(view['Owner'], text, [], destination)
+    return bool(_publish_question(view['Owner'], view['Contract'], text, destination,
+                                  'RelationQuestion', key))
+
+
+# Example: a fixed question is captured, then published only if the state is unchanged.
+def _publish_question(owner, contract, text, destination, readiness, key):
+    import janus
+    from host_dispatch_config import binding
+    from host_records import encode, record
     captured = janus.query_once(
         'mm_response_capture(Owner, Contract, Context, ContextSource, Snapshot, Epoch, Answered)',
-        {'Owner': current['Owner'], 'Contract': proof['Source']})
+        {'Owner': owner, 'Contract': contract})
     if not captured.get('truth', False):
-        return
-    prepared = encode(record('ResponsePrepared',
-        'Could you clarify what you want me to do? Please describe the task or give an example.'))
+        return None
     template = encode(binding({'skill': 'send', 'candidate': 'ask-clarification',
                                'arguments': ['placeholder']}, 'placeholder-frame', [], destination))
-    return janus.query_once(
+    result = janus.query_once(
         'mm_response_publish(Owner, Contract, ContextSource, Snapshot, Epoch, '
         'PreparedSource, Template, Readiness, AnswerKey)',
-        {'Owner': current['Owner'], 'Contract': proof['Source'], 'Epoch': captured['Epoch'],
+        {'Owner': owner, 'Contract': contract, 'Epoch': captured['Epoch'],
          'Snapshot': captured['Snapshot'], 'ContextSource': captured['ContextSource'],
-         'PreparedSource': prepared, 'Template': template, 'Readiness': 'RequirementClarification',
-         'AnswerKey': attempt})
+         'PreparedSource': encode(record('ResponsePrepared', text)), 'Template': template,
+         'Readiness': readiness, 'AnswerKey': key})
+    return result if result.get('truth', False) else None
 
 
 def _answer_key(owner, request, evidence, destination):

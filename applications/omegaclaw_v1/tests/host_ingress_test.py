@@ -113,5 +113,15 @@ class HostIngressTests(unittest.TestCase):
                          '(HostInput Held InvalidInput)')
 
 
+    def test_relation_answers_are_explicit_yes_or_no(self):
+        self.assertEqual(ingress.classify_message('relation: yes'), 'RelationAnswer')
+        self.assertEqual(ingress.classify_message(' RELATION: No '), 'RelationAnswer')
+        for message in ('relation: maybe', 'relation:', 'relation: yes please'):
+            self.assertEqual(ingress.classify_message(message), 'InvalidInput')
+        self.assertEqual(ingress.relation_answer('relation: yes'), '(RelationAnswer Confirmed)')
+        self.assertEqual(ingress.relation_answer('relation: no'), '(RelationAnswer Refuted)')
+        self.assertEqual(ingress.relation_answer('follow-up: yes'), '(HostInput Held InvalidInput)')
+
+
 if __name__ == '__main__':
     unittest.main()

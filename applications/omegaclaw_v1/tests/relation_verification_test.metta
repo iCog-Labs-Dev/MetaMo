@@ -151,3 +151,55 @@
 !(test (operationOutcomeStatus (sread "(verify-relation)")
     (DispatchResult Executed Feasible (RelationVerificationSkipped NoPendingRelation)))
     Unobserved)
+
+;; ---------------------------------------------------------------------------
+;; User fallback for Unresolved relations
+;; ---------------------------------------------------------------------------
+
+!(change-state! &cfv2-relational-space
+    ((Relation (FrameID-1 "same-a") (FrameID-2 "other") (Class DuplicateOf)
+        (Reason "similar wording") (Confidence 0.95))))
+
+;; An Unresolved check leaves one pending question at the recorded revision.
+!(test (verify-relation) (RelationVerified "same-a" "other" DuplicateOf Unresolved ()))
+
+!(test (get-state &relation-question) (RelationQuestion "same-a" "other" DuplicateOf 1 Pending))
+
+;; The question describes each frame by its first deliverable.
+!(test (hostRelationSummary "same-a") "Summarize the report")
+
+!(test (hostRelationSummary "other") "Write the changelog")
+
+!(test (hostRelationSummary "gone") "gone")
+
+;; An answer before the question was asked is held and records nothing.
+!(test (hostRecordRelationAnswer (RelationAnswer Refuted)) (HostInput Held NoPendingRelationQuestion))
+
+!(test (cfv2-relation-evidence-status "same-a" "other" DuplicateOf) Unresolved)
+
+;; Once asked, an explicit answer records user evidence and clears the question.
+!(change-state! &relation-question (RelationQuestion "same-a" "other" DuplicateOf 1 Asked))
+
+!(test (hostRecordRelationAnswer (RelationAnswer Refuted))
+    (HostInput RelationAnswerRecorded "same-a" "other" DuplicateOf Refuted))
+
+!(test (cfv2-relation-evidence-status "same-a" "other" DuplicateOf) Refuted)
+
+!(test (cfv2-relation-evidence-revision "same-a" "other" DuplicateOf) 2)
+
+!(test (get-state &relation-question) NoRelationQuestion)
+
+;; A repeated answer has no question to answer.
+!(test (hostRecordRelationAnswer (RelationAnswer Confirmed)) (HostInput Held NoPendingRelationQuestion))
+
+;; A question about an older revision is stale and records nothing.
+!(change-state! &relation-question (RelationQuestion "same-a" "other" DuplicateOf 1 Asked))
+
+!(test (hostRecordRelationAnswer (RelationAnswer Confirmed)) (HostInput Held StaleRelationQuestion))
+
+!(test (cfv2-relation-evidence-status "same-a" "other" DuplicateOf) Refuted)
+
+;; An unparsed answer is held.
+!(change-state! &relation-question (RelationQuestion "same-a" "other" DuplicateOf 2 Asked))
+
+!(test (hostRecordRelationAnswer (HostInput Held InvalidInput)) (HostInput Held InvalidInput))

@@ -50,6 +50,8 @@
    (case (get-state &prepared-host-operation) (
       ((PreparedHostOperation $_ $_ $_ $_ $_ RequirementClarification $_ $_)
        (!= (preparedHostBinding) ()))
+      ((PreparedHostOperation $_ $_ $_ $_ $_ RelationQuestion $_ $_)
+       (!= (preparedHostBinding) ()))
       ($_ False))))
 
 ;; Host-supplied required reads are checked before preparation. Readiness is

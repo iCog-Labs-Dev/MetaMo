@@ -34,7 +34,8 @@ mm_ingress_decision(Kind, _, _, _, Decision) :-
 
 % Accepted input records which frame and transport own the reply.
 mm_ingress_retain(Result, Kind, Session, Message, Transport, PreviousTransport) :-
-    (   Result = ['HostInput',Status|_], \+ memberchk(Status, ['Held','CorrectionRecorded'])
+    (   Result = ['HostInput',Status|_],
+        \+ memberchk(Status, ['Held','CorrectionRecorded','RelationAnswerRecorded'])
     ->  (   Kind == 'NewTask'
         ->  eval(['get-state','&cfv2-last-admitted-frame-id'], Frame)
         ;   eval(['get-state','&cfv2-current-frame-id'], Frame)
