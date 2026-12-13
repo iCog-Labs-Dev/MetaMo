@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 import uuid
 
-SOURCE = Path(__file__).resolve().parents[1] / "identity_store.py"
+SOURCE = Path(__file__).resolve().parents[1] / "host" / "identity_store.py"
 spec = importlib.util.spec_from_file_location("identity_store", SOURCE)
 store = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(store)

@@ -1,4 +1,4 @@
-:- ensure_loaded('../commitments.pl').
+:- ensure_loaded('../host/commitments.pl').
 :- ensure_loaded('fixtures/commitments.pl').
 :- ensure_loaded('../../../../repos/OmegaClaw-Core/src/dispatch.pl').
 commitment_dispatch_snapshot(S) :- commitmentSnapshot(S).

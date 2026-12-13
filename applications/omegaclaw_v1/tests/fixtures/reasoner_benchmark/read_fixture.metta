@@ -1,6 +1,6 @@
 ;; Offline inputs/provider memory are doubled; host selection, engines and dispatch are real.
 !(import! &self ../boundary_loop)
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_ingress))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_ingress))
 !(import! &self benchmark_world.py)
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/tests/fixtures/reasoner_benchmark/controls.pl)

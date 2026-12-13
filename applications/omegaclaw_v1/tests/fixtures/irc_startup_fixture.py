@@ -7,7 +7,7 @@ from pathlib import Path
 def configure(variant='allowed'):
     import host_config_fixture as files
     import host_dispatch_config as host
-    profile = Path(__file__).resolve().parents[2] / 'host_dispatch.irc.example.json'
+    profile = Path(__file__).resolve().parents[2] / 'host' / 'host_dispatch.irc.example.json'
     config = json.loads(profile.read_text())
     if variant == 'mismatch':
         config['destination']['recipient'] = '#other'

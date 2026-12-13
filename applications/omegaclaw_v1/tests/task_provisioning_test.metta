@@ -1,7 +1,7 @@
 ;; Real admission, config installation, policy gate and read handler; external I/O doubled.
 !(import! &self fixtures/full_loop.metta)
 !(import! &self (library MetaMo applications/omegaclaw_v1/runtime_support))
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_startup))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_startup))
 !(import! &self fixtures/host_startup_fixture.py)
 !(import_prolog_functions_from_file
     (library MetaMo applications/omegaclaw_v1/tests/fixtures/commitments.pl)

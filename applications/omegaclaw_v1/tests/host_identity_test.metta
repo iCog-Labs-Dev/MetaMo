@@ -1,6 +1,6 @@
 !(import! &self (library lib_import))
 !(import_prolog_function swrite)
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_identity))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_identity))
 !(import! &self (library MetaMo applications/omegaclaw_v1/tests/fixtures/identity_fixture.py))
 !(import! &self (library MetaMo applications/omegaclaw_v1/tests/fixtures/identity_v1))
 

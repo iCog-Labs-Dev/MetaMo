@@ -53,7 +53,7 @@ def main():
     data.write_text('OmegaClaw readiness approved content')
     (out / 'inbox.json').write_text(json.dumps(['Please inspect the approved local test file.']))
     (out / 'history.metta').touch()
-    config = json.loads((APP / 'host_dispatch.example.json').read_text())
+    config = json.loads((APP / 'host' / 'host_dispatch.example.json').read_text())
     config['allowed_files'] = [str(data)]
     config['commands'][0]['arguments'] = [str(data)]
     for scope in ('global', 'frame'):

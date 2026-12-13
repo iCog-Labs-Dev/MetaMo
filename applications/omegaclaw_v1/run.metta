@@ -26,9 +26,9 @@
 !(import! &self (library petta_lib_chromadb lib_chromadb))
 
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
-!(import! &self (library MetaMo applications/omegaclaw_v1/dispatch))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/dispatch))
 !(initMetaMoDispatch)
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_startup))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_startup))
 !(bind! &error (new-state ""))
 !(case (initializeHostStartup) (
     (True (motivatedOmegaclaw))

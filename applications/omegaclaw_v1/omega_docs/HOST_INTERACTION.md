@@ -13,23 +13,23 @@ Paths are relative to `MetaMo/applications/omegaclaw_v1/`. "Core" means
 
 | # | Phase | Entry point | Owner | Crossings | State written |
 | --- | --- | --- | --- | --- | --- |
-| 0 | Startup | `run.metta` → `initMetaMoDispatch`, `initializeHostStartup` | `host_startup.metta`, `dispatch.metta`, `host_dispatch_config.py` | MeTTa → Python (`configure_startup`) → Prolog (`mm_dispatch_register`, `mm_dispatch_set_policies`, `mm_completion_install`) and back into MeTTa (`tpScopeValid`, `tpOperationValid`) | Prolog `mm_dispatch_*`, `mm_completion_policy`; Core loop hooks |
-| 1 | Ingress | Core loop → `coreLoopIngestReceived` → `ingestHostMessage` | `host_ingress.metta`, `host_ingress.py` | MeTTa → Python (`ingest_transport`) → Prolog mutex → MeTTa (`hostIngressDecision`, `hostIngressApply`) | `&last-host-input`, `&host-response-input`, `&host-transport-input`, frame state via Core |
-| 2 | Prepare | Core loop → `prepareHostStartup` | `host_startup.metta`, `host_dispatch_config.py`, `commitments.pl` | MeTTa → Python (`complete_host_frame`, `admit_startup_commitment`, `provision_admitted_task`) → Prolog (`mm_commitment_*`, `mm_dispatch_task_owner`) | `&new-msg-flag`, `&last-host-*`, commitment ledger, task policies |
-| 3 | Context and selection | Core loop → `metaMoContext` → `captureCandidateOperations` → `captureHostOperations` | `bridge.metta`, `operation_selection.metta`, `host_operations.py`, `host_requirements.py` | MeTTa → Python (`capture`) → provider calls (requirements, reply preparation) and Prolog (`mm_dispatch_resolve`, `coreDispatchCapture`) → MeTTa (`frameStateForMetaMo`) | `&operation-context`, `&prepared-host-operation`, `&host-task-requirements`, `&selected-host-operation`, `&selected-operation-decision` |
-| 3a | Read plans | `prepareAutomaticReadPlan`, `hostAdmitContinuation` | `dispatch.metta`, `host_continuation.metta`, `host_operations.py` | MeTTa → Python (`prepare_automatic_read_plan`, `admit_read_plan`) → provider → Prolog mutex → MeTTa (`continuationAdmitReads`) | `&host-continuation`, continuation views |
-| 4 | Command source | Core loop → `selectedHostCommandPlan` | `operation_selection.metta` | none | none |
-| 5 | Dispatch | Core loop → `selectedHostTicket`, `dispatchSelectedHostCommand` → Core `coreDispatchCommand` | `operation_selection.metta`, `dispatch.pl`, Core `src/dispatch.pl` | MeTTa → Prolog (dispatch mutex, gates) → Python (`irc_route_snapshot`, `acquire_irc_route`, `release_irc_route`) → Core handler | Core ticket ledger, budget reservations |
-| 6 | Outcome | dispatch callback → `ingestOperationOutcome`; `observeHostUncertainty` | `operation_selection.metta`, `host_operations.py` | MeTTa → Python (`observe_pending_invocation`) → Prolog (`oc_dispatch_result`) → MeTTa | `&last-operation-outcome`, `&operation-feedback`, `&recovery-view` |
-| 7 | Feedback and completion | `applyOperationOutcome`, `completeHostConversation` | `operation_selection.metta`, `host_completion.metta`, `dispatch.pl`, `commitments.pl` | MeTTa ↔ Prolog | commitment ledger, `&task-execution-observed` |
-| 8 | Continuation and correction | `prepareAutomaticContinuationResume`, `hostResumeContinuation`, `hostInstallAdmittedContinuation` | `dispatch.metta`, `host_continuation.metta`, `host_operations.py` | MeTTa → Python (`admit_correction`, `resume_continuation`, `install_admitted_continuation`) → Prolog mutex → MeTTa | `&host-continuation`, `&continuation-*` |
+| 0 | Startup | `run.metta` → `initMetaMoDispatch`, `initializeHostStartup` | `host/host_startup.metta`, `host/dispatch.metta`, `host/host_dispatch_config.py` | MeTTa → Python (`configure_startup`) → Prolog (`mm_dispatch_register`, `mm_dispatch_set_policies`, `mm_completion_install`) and back into MeTTa (`tpScopeValid`, `tpOperationValid`) | Prolog `mm_dispatch_*`, `mm_completion_policy`; Core loop hooks |
+| 1 | Ingress | Core loop → `coreLoopIngestReceived` → `ingestHostMessage` | `host/host_ingress.metta`, `host/host_ingress.py` | MeTTa → Python (`ingest_transport`) → Prolog mutex → MeTTa (`hostIngressDecision`, `hostIngressApply`) | `&last-host-input`, `&host-response-input`, `&host-transport-input`, frame state via Core |
+| 2 | Prepare | Core loop → `prepareHostStartup` | `host/host_startup.metta`, `host/host_dispatch_config.py`, `host/commitments.pl` | MeTTa → Python (`complete_host_frame`, `admit_startup_commitment`, `provision_admitted_task`) → Prolog (`mm_commitment_*`, `mm_dispatch_task_owner`) | `&new-msg-flag`, `&last-host-*`, commitment ledger, task policies |
+| 3 | Context and selection | Core loop → `metaMoContext` → `captureCandidateOperations` → `captureHostOperations` | `bridge.metta`, `host/operation_selection.metta`, `host/host_operations.py`, `host/host_requirements.py` | MeTTa → Python (`capture`) → provider calls (requirements, reply preparation) and Prolog (`mm_dispatch_resolve`, `coreDispatchCapture`) → MeTTa (`frameStateForMetaMo`) | `&operation-context`, `&prepared-host-operation`, `&host-task-requirements`, `&selected-host-operation`, `&selected-operation-decision` |
+| 3a | Read plans | `prepareAutomaticReadPlan`, `hostAdmitContinuation` | `host/dispatch.metta`, `host/host_continuation.metta`, `host/host_operations.py` | MeTTa → Python (`prepare_automatic_read_plan`, `admit_read_plan`) → provider → Prolog mutex → MeTTa (`continuationAdmitReads`) | `&host-continuation`, continuation views |
+| 4 | Command source | Core loop → `selectedHostCommandPlan` | `host/operation_selection.metta` | none | none |
+| 5 | Dispatch | Core loop → `selectedHostTicket`, `dispatchSelectedHostCommand` → Core `coreDispatchCommand` | `host/operation_selection.metta`, `host/dispatch.pl`, Core `src/dispatch.pl` | MeTTa → Prolog (dispatch mutex, gates) → Python (`irc_route_snapshot`, `acquire_irc_route`, `release_irc_route`) → Core handler | Core ticket ledger, budget reservations |
+| 6 | Outcome | dispatch callback → `ingestOperationOutcome`; `observeHostUncertainty` | `host/operation_selection.metta`, `host/host_operations.py` | MeTTa → Python (`observe_pending_invocation`) → Prolog (`oc_dispatch_result`) → MeTTa | `&last-operation-outcome`, `&operation-feedback`, `&recovery-view` |
+| 7 | Feedback and completion | `applyOperationOutcome`, `completeHostConversation` | `host/operation_selection.metta`, `host/host_completion.metta`, `host/dispatch.pl`, `host/commitments.pl` | MeTTa ↔ Prolog | commitment ledger, `&task-execution-observed` |
+| 8 | Continuation and correction | `prepareAutomaticContinuationResume`, `hostResumeContinuation`, `hostInstallAdmittedContinuation` | `host/dispatch.metta`, `host/host_continuation.metta`, `host/host_operations.py` | MeTTa → Python (`admit_correction`, `resume_continuation`, `install_admitted_continuation`) → Prolog mutex → MeTTa | `&host-continuation`, `&continuation-*` |
 
 Phases 1–7 run once per Core loop iteration; phase 0 runs once per process.
 
 ## Python/Prolog crossings
 
 Baseline: 35 `janus.query_once` calls carrying about 275 lines of embedded
-Prolog, and 3 `py_call`s from `dispatch.pl`. Classification:
+Prolog, and 3 `py_call`s from `host/dispatch.pl`. Classification:
 
 - **Keep**: the crossing needs Python (provider, socket, JSON, storage).
 - **Prolog**: move the embedded query into a named predicate in a `.pl` file.
@@ -38,7 +38,7 @@ Prolog, and 3 `py_call`s from `dispatch.pl`. Classification:
 - **Provider**: lock → release → provider call → relock and recheck; becomes one
   Prolog predicate with a single `py_call` to the provider.
 
-### `host_operations.py`
+### `host/host_operations.py`
 
 | Function | Janus calls | What it does | Class |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ Prolog, and 3 `py_call`s from `dispatch.pl`. Classification:
 | `_prepare_requirement_clarification` | 3 | Prepares a clarification question | Provider |
 | `_prepare_pending_response` | 2 | Prepares a reply and publishes it | Provider |
 
-### `host_dispatch_config.py`
+### `host/host_dispatch_config.py`
 
 | Function | Janus calls | What it does | Class |
 | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ Prolog, and 3 `py_call`s from `dispatch.pl`. Classification:
 | `admit_startup_commitment` | 1 | Opens a commitment for an admitted frame | MeTTa |
 | `provision_admitted_task` | 1 | Installs task policies for the open commitment | MeTTa |
 
-### `host_ingress.py`
+### `host/host_ingress.py`
 
 | Function | Janus calls | What it does | Class |
 | --- | --- | --- | --- |
@@ -75,7 +75,7 @@ Prolog, and 3 `py_call`s from `dispatch.pl`. Classification:
 | `apply_transition` | 1 | Applies a commitment transition | Prolog |
 | `mutate` | 1 | Runs a handler under the dispatch mutex | Prolog |
 
-### `dispatch.pl`
+### `host/dispatch.pl`
 
 | Call | What it does | Class |
 | --- | --- | --- |
@@ -109,16 +109,16 @@ the `host_operations` wrappers but not the crossing.
 
 | State | Writers | Note |
 | --- | --- | --- |
-| `&prepared-host-operation` | `operation_selection.metta`, `host_continuation.metta`, `dispatch.pl`, `host_ingress.py` | Four writers in three languages; give it one owner |
-| `&host-task-requirements` | `operation_selection.metta`, `host_operations.py` | Python writes through Janus |
-| `&host-response-input`, `&host-transport-input` | `operation_selection.metta`, `host_ingress.py` | Python writes through Janus |
-| `&selected-host-operation` | `operation_selection.metta`, `bridge.metta` | Both MeTTa |
+| `&prepared-host-operation` | `host/operation_selection.metta`, `host/host_continuation.metta`, `host/dispatch.pl`, `host/host_ingress.py` | Four writers in three languages; give it one owner |
+| `&host-task-requirements` | `host/operation_selection.metta`, `host/host_operations.py` | Python writes through Janus |
+| `&host-response-input`, `&host-transport-input` | `host/operation_selection.metta`, `host/host_ingress.py` | Python writes through Janus |
+| `&selected-host-operation` | `host/operation_selection.metta`, `bridge.metta` | Both MeTTa |
 
 ### Prolog-owned state
 
 | Facts | Owner | Reset |
 | --- | --- | --- |
-| `mm_dispatch_binding/3`, `mm_dispatch_policies/2`, `mm_dispatch_owner/1` | `dispatch.pl` | Replaced on provisioning; cleared by `clear_task_policy` |
-| `mm_completion_policy/2` | `dispatch.pl` | Replaced on provisioning |
-| `mm_commitment/5`, `mm_commitment_current/1` | `commitments.pl` | Explicit commitment events only |
-| `mm_maintenance_*` | `host_maintenance.pl` | Per maintenance job and session |
+| `mm_dispatch_binding/3`, `mm_dispatch_policies/2`, `mm_dispatch_owner/1` | `host/dispatch.pl` | Replaced on provisioning; cleared by `clear_task_policy` |
+| `mm_completion_policy/2` | `host/dispatch.pl` | Replaced on provisioning |
+| `mm_commitment/5`, `mm_commitment_current/1` | `host/commitments.pl` | Explicit commitment events only |
+| `mm_maintenance_*` | `host/host_maintenance.pl` | Per maintenance job and session |

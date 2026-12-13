@@ -10,14 +10,14 @@ from contextlib import redirect_stdout
 from unittest.mock import Mock, patch
 
 APP = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location('host_dispatch_config', APP / 'host_dispatch_config.py')
+spec = importlib.util.spec_from_file_location('host_dispatch_config', APP / 'host' / 'host_dispatch_config.py')
 host = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(host)
 
 
 class IrcStartupTests(unittest.TestCase):
     def setUp(self):
-        self.config = json.loads((APP / 'host_dispatch.irc.example.json').read_text())
+        self.config = json.loads((APP / 'host' / 'host_dispatch.irc.example.json').read_text())
         self.route = dict(server='IRC.Example.org', port=6667, recipient='#room', connected=False)
         host._startup_config = None
         host._startup_installed = False

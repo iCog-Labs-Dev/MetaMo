@@ -6,9 +6,9 @@ They support the versioned records in [the contract reference](CONTRACTS.md);
 they do not replace execution permission checks or migrate the live runtime by
 themselves.
 
-`host_identity.metta` implements allocation/publication orchestration, typed
+`host/host_identity.metta` implements allocation/publication orchestration, typed
 reference resolution, and causal agreement checks for `CONTRACTS.md`.
-`identity_store.py` supplies only UUIDs, producer namespaces, and durable opaque
+`host/identity_store.py` supplies only UUIDs, producer namespaces, and durable opaque
 storage. The identity checks run in MeTTa. MeTTa checks use higher-order
 `identityEvery`/`identityAll` and named predicates; data passed to predicates is
 quoted so fields such as `(id ...)` cannot become executable calls.
@@ -18,7 +18,7 @@ quoted so fields such as `(id ...)` cannot become executable calls.
 Import from trusted host startup, after `lib_import` is available:
 
 ```metta
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_identity))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_identity))
 ```
 
 Use the common launcher to load shared contracts once. The module is opt-in and

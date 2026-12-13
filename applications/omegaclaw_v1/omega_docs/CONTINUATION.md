@@ -303,7 +303,7 @@ and `tests/host_requirements_test.py` entry points. Local suite log:
 `/tmp/f43-metta-suite.log`. No live provider or channel calls were made.
 
 The host may install one bounded file-read plan for an admitted commitment.
-`host_continuation.metta` owns this host bookkeeping; its location inside MetaMo
+`host/host_continuation.metta` owns this host bookkeeping; its location inside MetaMo
 is not motivational authority. The module does not create a plan from user text,
 register permissions, invoke a command, or complete a commitment. 
 

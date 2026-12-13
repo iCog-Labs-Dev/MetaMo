@@ -494,7 +494,7 @@ not a persistent replay/restructuring job. Neither built-in adapter exposes one.
 Engine library inference/revision rules alone do not supply a host maintenance
 operation or supported native assessment feedback.
 
-The trusted host command catalog in `host_dispatch_config.py` resolves
+The trusted host command catalog in `host/host_dispatch_config.py` resolves
 `read-file`, `show-current-frame`, `send` and explicitly configured
 `host-maintenance` commands with approved candidate mappings. Adding a name to
 a policy skill list still grants no handler. There is no separate maintenance
@@ -502,8 +502,8 @@ scheduler or automatic engine/provider activation.
 
 ## Connected task-owned maintenance
 
-`host_maintenance.metta` supplies bounded snapshot readers, factual producers and
-eligibility. `host_maintenance.pl` owns the trusted queue and executor. Pure
+`host/host_maintenance.metta` supplies bounded snapshot readers, factual producers and
+eligibility. `host/host_maintenance.pl` owns the trusted queue and executor. Pure
 composition loads no queue backend or engine; the host dispatcher installs the
 local memory-rent worker during its normal initialization. Work remains opt-in.
 

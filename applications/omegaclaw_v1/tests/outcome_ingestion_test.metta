@@ -1,7 +1,7 @@
 ;; Session callback validation uses the real MeTTa boundary and consumption.
 ;; Host selections are explicit fixtures; no executor or external service runs.
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_operations.py))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_operations.py))
 !(change-state! &operation-provider callback-test-provider)
 !(initOperationSession)
 !(bind! &callback-session (new-state

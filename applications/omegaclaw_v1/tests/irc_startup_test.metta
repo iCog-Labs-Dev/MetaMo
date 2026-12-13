@@ -5,7 +5,7 @@
 !(import! &self (library MetaMo applications/omegaclaw_v1/runtime_support))
 (= (getPrompt) "Use only the selected command.")
 (= (maxFeedback) 512)
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_startup))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_startup))
 !(import! &self fixtures/irc_startup_fixture.py)
 !(import! &self fixtures/irc_routing_fixture.py)
 !(import! &self (library OmegaClaw-Core channels/irc.py))

@@ -5,8 +5,8 @@
 !(import! &self (library OmegaClaw-Core src/context))
 !(import! &self (library OmegaClaw-Core src/skills))
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
-!(import! &self (library MetaMo applications/omegaclaw_v1/dispatch))
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_dispatch_config.py))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/dispatch))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_dispatch_config.py))
 !(import! &self fixtures/host_config_fixture.py)
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/tests/fixtures/dispatch.pl)
@@ -14,7 +14,7 @@
     hostBudgetFixturePolicies hostBudgetFixtureRevoke hostBudgetFixtureReserve
     hostBudgetFixtureSettle hostBudgetFixtureExecutor hostPolicyFixtureWrite))
 !(import_prolog_functions_from_file
-    (library MetaMo applications/omegaclaw_v1/dispatch.pl) (mm_native_binding_request))
+    (library MetaMo applications/omegaclaw_v1/host/dispatch.pl) (mm_native_binding_request))
 (= (maxOutputToken) 256)
 (= (wakeupInterval) 1)
 (= (getFrameSkillsCompact) (quote (read-file show-current-frame)))

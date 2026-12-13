@@ -11,7 +11,7 @@ for name in ('adapter.metta', 'homeostasis.metta', 'persistence.metta',
     for slot in ('task-open', 'active-task', 'task-commitment-id'):
         assert f'change-state! &{slot}' not in source, (name, slot)
     assert 'mm_commitment_' not in source, name
-exports = (root / 'commitments.metta').read_text()
+exports = (root / 'host' / 'commitments.metta').read_text()
 assert '(commitmentSnapshot commitmentEvents)' in exports
 assert 'Fixture' not in exports
 assert 'mm_commitment_apply' not in exports

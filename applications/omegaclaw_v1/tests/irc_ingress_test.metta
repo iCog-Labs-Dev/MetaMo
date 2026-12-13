@@ -1,7 +1,7 @@
 ;; Real channel receive, authentication and routing; external services doubled.
 !(import! &self (library lib_import))
 !(import! &self fixtures/full_loop.metta)
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_startup))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_startup))
 !(import! &self (library OmegaClaw-Core channels/irc.py))
 !(import! &self (library OmegaClaw-Core src/channels))
 !(import! &self fixtures/host_startup_fixture.py)

@@ -1,6 +1,6 @@
 ;; Exact observation classification and existing callback/replay ownership.
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_operations.py))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_operations.py))
 !(change-state! &operation-provider callback-test-provider)
 !(initOperationSession)
 !(initOmegaClawMotivation)

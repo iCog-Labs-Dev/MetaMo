@@ -12,7 +12,7 @@ assert '(eval $s)' not in loop
 assert loop.count('(receive)') == 1
 assert '($received (repr (receive)))' in loop
 assert '(coreLoopIngestReceived $msg $received)' in loop
-host_startup = (root / 'MetaMo/applications/omegaclaw_v1/host_startup.metta').read_text()
+host_startup = (root / 'MetaMo/applications/omegaclaw_v1/host/host_startup.metta').read_text()
 assert '(configureCoreLoopIngest ingestHostMessage True)' in host_startup
 assert '(coreLoopDispatchCommand $dispatchTicket $s)' in loop
 assert '($admittedCommands (coreLoopCommands $sexpr))' in loop
@@ -33,7 +33,7 @@ import sys
 app=Path(sys.argv[1])
 bridge=(app/'bridge.metta').read_text()
 assert bridge.index('admitCapturedOperations $bundle') < bridge.index('scheduleAdmittedActions (getSignals) $admittedActions') < bridge.index('runMetaMoCycleDefault')
-adapter=(app/'dispatch.metta').read_text()
+adapter=(app/'host'/'dispatch.metta').read_text()
 assert 'configureCoreLoopDispatch selectedHostTicket dispatchSelectedHostCommand' in adapter
 assert 'configureCoreLoopCommandSource selectedHostCommandPlan' in adapter
 PYCODE

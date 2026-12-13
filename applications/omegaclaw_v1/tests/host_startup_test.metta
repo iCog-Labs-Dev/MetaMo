@@ -5,7 +5,7 @@
 !(import! &self (library MetaMo applications/omegaclaw_v1/runtime_support))
 (= (getPrompt) "Inspect only the selected authorized command.")
 (= (maxFeedback) 512)
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_startup))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_startup))
 !(import! &self fixtures/host_config_fixture.py)
 !(import! &self fixtures/host_startup_fixture.py)
 !(import_prolog_functions_from_file

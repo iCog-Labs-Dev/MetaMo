@@ -24,7 +24,7 @@ The following are implemented and should be reused:
 | `reasoners/reasoner_engines.pl` | Loading the original PeTTa libraries with separate function namespaces. |
 | `reasoners/reasoner_host_evidence.metta` and `.pl` | Trusted attribution of a retained proposal to an actual selection, dispatch ticket and observation. |
 | `reasoners/reasoner_outcome_assessment.metta` | External prediction comparison, grade validation, assessment audit and application-level source weighting. |
-| `bridge.metta` and `operation_selection.metta` | Published cycle snapshot, candidate admission, selection and retention of the exact host operation. |
+| `bridge.metta` and `host/operation_selection.metta` | Published cycle snapshot, candidate admission, selection and retention of the exact host operation. |
 
 Explicitly enabled startup now connects shadow proposal collection, retained
 native decisions and capability-based outcome notifications through the normal

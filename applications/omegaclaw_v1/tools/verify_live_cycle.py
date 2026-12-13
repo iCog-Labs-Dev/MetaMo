@@ -26,7 +26,7 @@ def main():
                      'I am extremely angry and frustrated that this task failed. This is unacceptable!']
     (out / 'inbox.json').write_text(json.dumps(messages))
     (out / 'history.metta').touch()
-    config = json.loads((APP / 'host_dispatch.example.json').read_text())
+    config = json.loads((APP / 'host' / 'host_dispatch.example.json').read_text())
     config['allowed_files'] = [str(data)]
     config['commands'] = [{'skill': 'read-file', 'arguments': [str(data)]}]
     for scope in ('global', 'frame'):

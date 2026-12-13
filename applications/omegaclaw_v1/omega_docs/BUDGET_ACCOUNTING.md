@@ -11,7 +11,7 @@ bytes, or elapsed time, and its session accounts do not provide restart recovery
 `budget_accounting.metta` now initializes accounts, publishes availability, and
 reserves complete global/frame costs and settles actual usage with session replay
 protection. It commits balances and the reservation/settlement record in one state
-update under a serialized-caller contract. The production `dispatch.metta`
+update under a serialized-caller contract. The production `host/dispatch.metta`
 imports the component; the trusted adapter acquires Core's dispatch mutex around
 provisioning, capture and revalidation. The component itself does not acquire
 that mutex or authorize execution. The sections below explain the accounting

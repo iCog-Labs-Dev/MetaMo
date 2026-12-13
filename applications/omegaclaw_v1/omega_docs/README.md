@@ -83,7 +83,7 @@ direct evaluation. See [command execution](DISPATCH.md) for the complete setup.
 
 Use matching MetaMo/Core sources so the selected command enters the checked
 dispatcher directly. See [direct host command input](DISPATCH.md#direct-host-command-input).
-The [host configuration template](../host_dispatch.example.json) and
+The [host configuration template](../host/host_dispatch.example.json) and
 [provisioning instructions](DISPATCH.md#trusted-host-configuration) cover exact
 `read-file` and `show-current-frame` commands with explicit global/frame policies.
 
@@ -487,15 +487,15 @@ compiler regression checks run both with a 64 MiB stack limit as well.
 | `registry.metta` | Declarative goals, signals, candidates, weights, thresholds, and dynamics. |
 | `utils.metta` | Generic utilities shared across application modules. |
 | `adapter.metta` | OmegaClaw motivation spaces and conversion to and from MetaMo state/actions. |
-| `host_identity.metta`, `identity_store.py` | Trusted host identity/publication and causal checks in MeTTa; UUIDs and durable opaque storage in Python. |
+| `host/host_identity.metta`, `host/identity_store.py` | Trusted host identity/publication and causal checks in MeTTa; UUIDs and durable opaque storage in Python. |
 | `signals.metta` | Runtime signal extraction and signal-to-appraisal aggregation. |
 | `omegaclaw_appraisal.metta` | Appraisal-driven updates to the modulator vector. |
 | `homeostasis.metta` | Self-model updates and homeostatic rules. |
-| `host_continuation.metta` | Trusted session-bound read plans and observed step progression; see [CONTINUATION.md](CONTINUATION.md). |
+| `host/host_continuation.metta` | Trusted session-bound read plans and observed step progression; see [CONTINUATION.md](CONTINUATION.md). |
 | `task_lifecycle.metta` | User-task state, execution continuation, and autonomy phases. |
-| `commitments.pl`, `commitments.metta` | Host-owned commitment events and a read-only adapter; motivation cannot implicitly terminate work. |
+| `host/commitments.pl`, `host/commitments.metta` | Host-owned commitment events and a read-only adapter; motivation cannot implicitly terminate work. |
 | `candidate_selection.metta` | Candidate-condition evaluation and availability. |
-| `operation_selection.metta`, `host_operations.py` | Concrete-operation admission before scoring, retaining the exact selected command and Core dispatch ticket; explicitly queued bounded response preparation from admitted reads joins normal capture through a cycle-owned binding. |
+| `host/operation_selection.metta`, `host/host_operations.py` | Concrete-operation admission before scoring, retaining the exact selected command and Core dispatch ticket; explicitly queued bounded response preparation from admitted reads joins normal capture through a cycle-owned binding. |
 | `scheduling.metta` | Fixed preemption between admitted scheduling classes, before numeric scoring. |
 | `resurfacing.metta` | Bounded, periodic review hints for blocked and deferred live frames, without execution authority. |
 | `mode_triggers.metta` | Shared registry-driven trigger evaluation over existing signals and snapshot conditions. |

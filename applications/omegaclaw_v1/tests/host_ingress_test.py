@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 spec = importlib.util.spec_from_file_location(
-    'host_ingress', Path(__file__).resolve().parents[1] / 'host_ingress.py')
+    'host_ingress', Path(__file__).resolve().parents[1] / 'host' / 'host_ingress.py')
 ingress = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ingress)
 

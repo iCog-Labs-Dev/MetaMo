@@ -18,9 +18,9 @@
 !(import! &self (library OmegaClaw-Core src/skills))
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
 !(import! &self (library OmegaClaw-Core src/dispatch))
-!(import! &self (library MetaMo applications/omegaclaw_v1/dispatch))
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_ingress))
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_dispatch_config.py))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/dispatch))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_ingress))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_dispatch_config.py))
 !(import! &self fixtures/host_config_fixture.py)
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/tests/fixtures/dispatch.pl) (hostPolicyFixtureWrite))
@@ -1175,7 +1175,7 @@
 ;; F3.A1: a user message traverses real Core ingress, startup, planning, selection and dispatch.
 ;; The fixture supplies input/provider responses, never calls plan APIs or selects a command.
 !(import! &self (library MetaMo applications/omegaclaw_v1/runtime_support))
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_startup))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_startup))
 (= (getPrompt) "Use only the selected host command.")
 (= (maxFeedback) 512)
 (= (addToHistory $message $response $commands $new) True)

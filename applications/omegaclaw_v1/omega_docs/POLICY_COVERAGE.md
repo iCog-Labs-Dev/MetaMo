@@ -24,14 +24,14 @@ preserve the original audit baseline.
 
 [`run.metta`](../run.metta) loads Core and the v1 composition, initializes
 `initMetaMoDispatch`, installs host startup, and starts `motivatedOmegaclaw`.
-[`dispatch.metta`](../dispatch.metta) installs `captureHostOperations` and the
+[`host/dispatch.metta`](../host/dispatch.metta) installs `captureHostOperations` and the
 `selectedHostTicket` / `dispatchSelectedHostCommand` Core loop hooks. This is
 the enabled v1 path covered below. Pure composition has no execution provider.
 Standalone Core intentionally retains legacy evaluation when dispatch has not
 been enabled; that separate entry point does not provide these guarantees.
 
 The supported production handler catalog is defined by
-[`host_dispatch_config.py`](../host_dispatch_config.py), `binding`:
+[`host/host_dispatch_config.py`](../host/host_dispatch_config.py), `binding`:
 `read-file`, `show-current-frame`, and `send`. Send maps only to `respond` or
 `ask-clarification`. The host derives metadata from the actual command; JSON
 cannot substitute permissions, egress, target or costs. Other Core skills being
@@ -60,9 +60,9 @@ The common path is:
    same ticket, but does not reserve any resource balance.
 
 Source: [`bridge.metta`](../bridge.metta),
-[`operation_selection.metta`](../operation_selection.metta),
-[`host_operations.py`](../host_operations.py),
-[`dispatch.pl`](../dispatch.pl), and
+[`host/operation_selection.metta`](../host/operation_selection.metta),
+[`host/host_operations.py`](../host/host_operations.py),
+[`host/dispatch.pl`](../host/dispatch.pl), and
 [Core dispatch](../../../../repos/OmegaClaw-Core/src/dispatch.pl).
 
 ## Supported paths and applicable policy
@@ -83,14 +83,14 @@ availability comparisons, not accounting (G1–G2 below).
 | Installed read continuation, including corrected/resumed reads | Same exact file-read requirements; each step costs 1 command unit | `hostAdmitContinuation` → `continuationAdmitReads` checks every proposed read against the installed catalog and common gate. Installation revalidates ownership and policy under the dispatch lock. Capture exposes only the expected Ready read; correction/retry uses the same admission. | Every selected step uses ordinary Core revalidation. Held plans and outstanding uncertain reads cannot silently retry; retry count is bounded. Frame/root mode mismatch is rejected by the common request gate. Whole-plan admission does not reserve aggregate cost. G1–G2 apply; production continuation mode-mismatch regression remains to be demonstrated (G4). |
 
 Sources: `binding`, `allowed_file`, `destination_metadata`, `scope` and `_INSTALL`
-in [`host_dispatch_config.py`](../host_dispatch_config.py);
+in [`host/host_dispatch_config.py`](../host/host_dispatch_config.py);
 `preparedHostBinding`, `continuationOperationRows`, `hostOperationGate` and
 `dispatchSelectedHostCommand` in
-[`operation_selection.metta`](../operation_selection.metta);
+[`host/operation_selection.metta`](../host/operation_selection.metta);
 `continuationReadGate`, `continuationAdmitReads` and `dispatchOperationGate` in
-[`dispatch.metta`](../dispatch.metta); `mm_dispatch_resolve`,
+[`host/dispatch.metta`](../host/dispatch.metta); `mm_dispatch_resolve`,
 `mm_dispatch_gate`, `dispatchRoutingAllowed` and the response-proof predicates
-in [`dispatch.pl`](../dispatch.pl).
+in [`host/dispatch.pl`](../host/dispatch.pl).
 
 ## Constraint and mode coverage
 

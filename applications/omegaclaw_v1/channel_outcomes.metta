@@ -1,7 +1,7 @@
 ;; Channel-specific send evidence. Adding a channel extends this module rather
 ;; than operation selection or callback ingestion. Unknown channels fail closed.
 ;; Resolve the channel from recorded destination data, never the current socket.
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_operations.py))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_operations.py))
 
 (= (sendOutcomeStatus $command $result)
    (case $result (

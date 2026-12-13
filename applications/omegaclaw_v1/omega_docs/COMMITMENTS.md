@@ -6,7 +6,7 @@ another commitment. Lower urgency, a different mode, or a losing candidate score
 cannot quietly close it.
 
 This implementation provides a **single-current-commitment, session-only** host
-store in `commitments.pl`, with a read-only MeTTa adapter. Storage lives alongside
+store in `host/commitments.pl`, with a read-only MeTTa adapter. Storage lives alongside
 the MetaMo integration code, but its meaning and write authority belong to the
 host. These local records are not additions to the six versioned wire schemas.
 
@@ -123,8 +123,8 @@ this adapter. The existing post-ingestion prepare hook still performs automatic 
 Use `follow-up: include examples` to explicitly associate input with the current
 open commitment. The marker is case-insensitive and permits surrounding
 whitespace; its body must be nonblank. Input is bounded to 4096 characters.
-`host_ingress.py` recognizes this syntax without model inference, while
-`host_ingress.metta` owns the routing rules:
+`host/host_ingress.py` recognizes this syntax without model inference, while
+`host/host_ingress.metta` owns the routing rules:
 
 - An explicit follow-up requires an open commitment whose native frame ID
   exactly matches the current Active/Focused frame. The host records the message
@@ -221,7 +221,7 @@ the successor on turn five.
 
 ## Pure completion check
 
-`host_completion.metta`, loaded by composition, exposes:
+`host/host_completion.metta`, loaded by composition, exposes:
 
 ```metta
 (hostCompletionReady $currentSnapshot $currentContext $requirements $evidence)
@@ -283,8 +283,8 @@ Trusted host code can now call:
 mm_commitment_complete(OutcomeId, EventId, Requirements, Evidence, Result).
 ```
 
-This API lives in the existing `commitments.pl`. It is not exported through
-`commitments.metta` or registered as a model skill. Requirements and evidence use
+This API lives in the existing `host/commitments.pl`. It is not exported through
+`host/commitments.metta` or registered as a model skill. Requirements and evidence use
 the pure completion check contract above. The host must retain stable, nonblank string outcome and
 event IDs for retries; neither IDs nor completion evidence come from model claims.
 
@@ -495,7 +495,7 @@ required. Clarification, denied/uncertain sends, wrong destinations, stale owner
 and duplicate evidence remain incomplete. The original nonempty read contract
 and its local-answer criterion are unchanged.
 
-After dispatch outcome ingestion, `completeHostConversation` in `dispatch.pl`
+After dispatch outcome ingestion, `completeHostConversation` in `host/dispatch.pl`
 checks the current prepared no-tool operation, current assessment, selected
 respond decision, and Core's immutable ticket/result. The assessment and completion
 policy must match those captured in the ticket before dispatch. Publication uses

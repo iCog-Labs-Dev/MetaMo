@@ -3,7 +3,7 @@
 ;; Host mutations/capture/invocation must be serialized by the host dispatcher.
 ;; Python supplies UUID allocation and durable opaque storage only.
 !(import! &self (library MetaMo applications/omegaclaw_v1/contracts))
-!(import! &self (library MetaMo applications/omegaclaw_v1/identity_store.py))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/identity_store.py))
 
 (= (identityReject $reason) (ContractRejection $reason None None None))
 

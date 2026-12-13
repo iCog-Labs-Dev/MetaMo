@@ -1,5 +1,5 @@
 ;; Host-owned message routing. No permission, completion, or planning authority.
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_ingress.py))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_ingress.py))
 !(bind! &last-host-input (new-state ()))
 !(bind! &last-host-followup (new-state ()))
 !(bind! &last-host-replacement (new-state ()))

@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 
 APP = Path(__file__).resolve().parents[1]
 CORE = Path(os.environ.get('OMEGACLAW_CORE_TEST_ROOT', APP.parents[2] / 'repos/OmegaClaw-Core'))
-sys.path.insert(0, str(APP))
+sys.path.insert(0, str(APP / 'host'))
 import host_operations
 
 

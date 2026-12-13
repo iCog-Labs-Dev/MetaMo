@@ -1633,7 +1633,7 @@ class ReasonerBoundaryTests(unittest.TestCase):
                 self.run_entry(
                     "!(import! &self (library lib_import))\n"
                     "!(import! &self (library OmegaClaw-Core src/utils))\n"
-                    "!(import! &self (library MetaMo applications/omegaclaw_v1/host_startup))\n"
+                    "!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_startup))\n"
                     f"!(test (initializeHostReasoner) (ReasonerStartupRejected {reason}))\n",
                     *arguments,
                 )

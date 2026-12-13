@@ -2,7 +2,7 @@
 !(import! &self (library lib_import))
 !(import! &self fixtures/full_loop.metta)
 !(import! &self (library MetaMo applications/omegaclaw_v1/runtime_support))
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_startup))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_startup))
 !(import! &self fixtures/host_startup_fixture.py)
 !(import! &self fixtures/host_ingress_loop.py)
 (= (receive) (py-call (host_ingress_loop.receive)))

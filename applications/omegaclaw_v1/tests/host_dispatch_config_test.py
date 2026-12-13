@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 APP = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("host_dispatch_config", APP / "host_dispatch_config.py")
+spec = importlib.util.spec_from_file_location("host_dispatch_config", APP / "host" / "host_dispatch_config.py")
 config = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(config)
 
@@ -20,7 +20,7 @@ class HostDispatchConfigTests(unittest.TestCase):
         self.root = Path(self.temp.name).resolve()
         self.file = self.root / 'input "quoted".txt'
         self.file.write_text("data", encoding="utf-8")
-        self.value = json.loads((APP / "host_dispatch.example.json").read_text())
+        self.value = json.loads((APP / "host" / "host_dispatch.example.json").read_text())
         self.value["allowed_files"] = [str(self.file)]
         self.value["commands"][0]["arguments"] = [str(self.file)]
         for name in ("global", "frame"):

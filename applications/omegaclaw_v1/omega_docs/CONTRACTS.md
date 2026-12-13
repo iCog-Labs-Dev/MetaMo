@@ -34,9 +34,9 @@ Validation never evaluates the supplied claim, support, or prediction.
 These APIs validate structure only. They do not allocate durable IDs, resolve
 references, authenticate producers, enforce state/policy revisions, or implement
 the host dispatch ledger.
-The opt-in trusted host APIs in `host_identity.metta` allocate persisted IDs and
+The opt-in trusted host APIs in `host/host_identity.metta` allocate persisted IDs and
 producer namespaces, preserve native frame IDs, and validate causal links using
-these constructors. `identity_store.py` supplies UUIDs and opaque durable storage;
+these constructors. `host/identity_store.py` supplies UUIDs and opaque durable storage;
 the causal rules remain MeTTa. They do not authorize execution or replace current
 host policy checks; see [IDENTITY.md](IDENTITY.md) for API and durability scope.
 Relation-type and producer/source registration, deployment collection/text limits,

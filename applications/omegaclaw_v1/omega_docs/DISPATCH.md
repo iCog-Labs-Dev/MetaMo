@@ -62,8 +62,8 @@ in a fresh interpreter before checking the live channel.
 
 ## Trusted host configuration
 
-`host_dispatch_config.py` provisions a bounded set of real Core read and local/IRC send commands.
-Copy `host_dispatch.example.json` into host-owned configuration, replace its
+`host/host_dispatch_config.py` provisions a bounded set of real Core read and local/IRC send commands.
+Copy `host/host_dispatch.example.json` into host-owned configuration, replace its
 absolute file paths, and explicitly set both policy scopes. The
 example is a template; importing the module installs nothing.
 
@@ -102,7 +102,7 @@ establishing the current frame, initialize dispatch and provision before startin
 the loop:
 
 ```metta
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_dispatch_config.py))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_dispatch_config.py))
 !(initMetaMoDispatch)
 !(sread (py-call (host_dispatch_config.provision "/absolute/path/host.json")))
 ```
@@ -187,7 +187,7 @@ all four shell boundary guards, Core's 20 named dispatch tests and 10 dispatch
 guard tests passed. Existing files/fixtures were extended; no live external
 services were called.
 
-`dispatch.pl` supplies these Prolog host APIs (not exported as model skills):
+`host/dispatch.pl` supplies these Prolog host APIs (not exported as model skills):
 
 | API | Responsibility |
 | --- | --- |
@@ -429,7 +429,7 @@ commitment or automatically queues a reply.
 ### Consume IRC observations
 
 Implemented 14 October 2026 in `channel_outcomes.metta` and
-`host_operations.py`, delegated from `operationOutcomeStatus`. The shared
+`host/host_operations.py`, delegated from `operationOutcomeStatus`. The shared
 `sendOutcomeStatus` entry point resolves the channel from the recorded destination
 and calls `channelOutcomeStatus CHANNEL COMMAND DESTINATION OBSERVATION`. Explicit
 `local` and `irc` branches own their observation contracts; other channels return
@@ -472,7 +472,7 @@ IRC startup profile.
 
 ### Explicit IRC startup profile
 
-Copy `host_dispatch.irc.example.json` to an operator-owned absolute path. It uses
+Copy `host/host_dispatch.irc.example.json` to an operator-owned absolute path. It uses
 the existing version-1 schema and `frame_id: current-frame`, with exact `respond`
 and `ask-clarification` send bindings. The example contains placeholder endpoint
 `irc.example.org:6667/#room` and fixed example text, not generated answers. Replace
@@ -927,7 +927,7 @@ Only `read-file`, `show-current-frame` and local/IRC `send` are supported. Candi
 generation and policy still determine which operation can be selected on a given cycle.
 The default Core preparation hook does nothing when the v1 startup adapter is
 absent. Preserve the updated Core `src/dispatch.metta` and `src/loop.metta` with
-`host_startup.metta`, `run.metta`, the host configuration module and launcher.
+`host/host_startup.metta`, `run.metta`, the host configuration module and launcher.
 
 `tests/host_startup_test.metta` checks delayed provisioning, native identity,
 bridge admission, real read/frame handlers, once-only installation, target mismatch,
@@ -936,11 +936,11 @@ checks with external services doubled, not a live provider/channel run.
 
 ## Final check and outcomes
 
-Before scheduling or scoring, `host_operations.py` reads the installed policies
+Before scheduling or scoring, `host/host_operations.py` reads the installed policies
 and exact bindings under Core's dispatch mutex and captures the existing Core
 tickets. It verifies the published bundle still equals current host state;
 the raw bundle stays inside the host instead of being round-tripped through text.
-`operation_selection.metta` applies `candidateAdmissionForOperation` to each
+`host/operation_selection.metta` applies `candidateAdmissionForOperation` to each
 available candidate using this captured metadata. Missing bindings reject with
 `UnsupportedOperation`; more than one binding for a candidate rejects with
 `AmbiguousOperation`. The current scorer chooses operation classes rather than arguments. Configure
@@ -1299,7 +1299,7 @@ operation capture when an operator-configured reply destination exists; a
 read-only profile does not start conversational classification. No classification
 installs permissions, bindings, a read plan, answer readiness or completion.
 
-`host_requirements.py` validates bounded proposals and returns one of:
+`host/host_requirements.py` validates bounded proposals and returns one of:
 
 | Assessment | Meaning |
 | --- | --- |
@@ -1335,7 +1335,7 @@ categories, with at most 512 output tokens; proposals exceeding 2048 UTF-8 bytes
 are rejected. Requests are limited to 4096 characters/16384 UTF-8 bytes. Provider
 errors return `NoAction ProviderUnavailable` without exception details or retries.
 
-`host_operations.py` publishes the host record:
+`host/host_operations.py` publishes the host record:
 
 ```metta
 (HostTaskRequirements OWNER CONTINUATION
@@ -1417,7 +1417,7 @@ passes through ordinary operation admission, selection and Core dispatch.
 This marker establishes response readiness only; conversational completion still owns task completion.
 
 Response capture and publication are named predicates in the existing
-`dispatch.pl`: `mm_response_capture` and `mm_response_publish`. Python calls
+`host/dispatch.pl`: `mm_response_capture` and `mm_response_publish`. Python calls
 them through Janus with data. They hold Core's dispatch mutex only around state
 capture or publication, never across provider inference. They recheck native
 session/frame/commitment/input ownership, the exact retained requirements,

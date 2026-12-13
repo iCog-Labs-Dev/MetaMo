@@ -2,7 +2,7 @@
 !(import! &self (library lib_import))
 !(import! &self full_loop.metta)
 !(import! &self (library MetaMo applications/omegaclaw_v1/runtime_support))
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_startup))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_startup))
 !(import! &self (library OmegaClaw-Core channels/irc.py))
 !(import! &self irc_routing_fixture.py)
 !(import! &self conversational_response.py)

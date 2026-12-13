@@ -1,5 +1,5 @@
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
-!(import! &self (library MetaMo applications/omegaclaw_v1/dispatch))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/dispatch))
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/tests/fixtures/dispatch.pl) (initDispatchFixture))
 !(bind! &dispatch-effects (new-state 0))

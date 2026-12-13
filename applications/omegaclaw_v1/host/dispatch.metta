@@ -4,11 +4,11 @@
 !(import! &self (library MetaMo applications/omegaclaw_v1/budget_accounting))
 
 !(import_prolog_functions_from_file
-   (library MetaMo applications/omegaclaw_v1/dispatch.pl)
+   (library MetaMo applications/omegaclaw_v1/host/dispatch.pl)
    (initMetaMoDispatch dispatchRoutingAllowed dispatchNativePolicyGate
     completeHostConversation hostReadPlanRequired))
 !(import_prolog_functions_from_file
-   (library MetaMo applications/omegaclaw_v1/host_maintenance.pl)
+   (library MetaMo applications/omegaclaw_v1/host/host_maintenance.pl)
    (hostMaintenanceStatuses hostMaintenanceRun))
 
 ;; Core holds its dispatch mutex and the IRC route guard from the final snapshot
@@ -29,7 +29,7 @@
                   $decision (GateDecision Rejected DestinationMismatch)))
              ($_ $decision))))))
 
-!(import! &self (library MetaMo applications/omegaclaw_v1/host_operations.py))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_operations.py))
 
 ;; Example: publish a retained uncertain invocation even if its original callback was lost.
 ;; This reads Core's ledger, never infers an outcome from time or model text.
