@@ -155,13 +155,17 @@
          ((False False) (and (eval (allTrue $bundle $andRows))
                             (eval (anyTrue $bundle $orRows))))))))
 
-;; A possible same-frame relation is advisory evidence, but it must route the
-;; cycle through the explicit frame-state verification operation before other
-;; work. It must never be treated as permission to merge or act on a frame.
+;; An unverified sameness or continuation relation is advisory evidence, but it
+;; routes the cycle through the explicit frame-state verification operation
+;; before other work, when the host can run that verification. It is never
+;; permission to merge or act on a frame.
+;; Example: with verification available, only verify-frame-state is available.
 (= (candidateIsAvailable $bundle $name)
-   (if (bundleNeedsRelationVerification $bundle)
-       (== $name verify-frame-state)
-       (candidateIsAvailableRaw $bundle $name)))
+    (if (and (relationVerificationAvailable) (bundleNeedsRelationVerification $bundle))
+        (== $name verify-frame-state)
+        (candidateIsAvailableRaw $bundle $name)
+    )
+)
 
 (= (generateCandidates $bundle)
    (let* (

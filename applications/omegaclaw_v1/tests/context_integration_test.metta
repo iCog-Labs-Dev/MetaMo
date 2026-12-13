@@ -196,7 +196,7 @@
       (relations
          ((FrameStateRelation
             (source-frame frame-a) (target-frame frame-a)
-            (relation-type SameFrame) (reason same-frame) (confidence 0.90)
+            (relation-type DuplicateOf) (reason same-frame) (confidence 0.90)
             (evidence-status VerificationRequired))))
       (runtime (FrameStateRuntime
          (new-message False) (message-present False) (message-summary "")
@@ -230,9 +230,19 @@
          (reason Feasible)
          (priority (clampValue 0.7999999999999999))
          (source MetaMo)))
+;; Verification gates the cycle only when the host can run it.
+!(test (eval (candidateIsAvailable (sameFrameBundle) defer))
+      (eval (candidateIsAvailableRaw (sameFrameBundle) defer)))
+
+!(change-state! &relation-verification-available True)
+
 !(test (eval (candidateIsAvailable (sameFrameBundle) verify-frame-state)) True)
+
 !(test (eval (candidateIsAvailable (sameFrameBundle) defer)) False)
+
 !(test (eval (candidateIsAvailable (sameFrameBundle) execute-skill)) False)
+
+!(change-state! &relation-verification-available False)
 !(test (eval (generateCandidates (sameFrameBundle))) True)
 !(test (eval (candidateRequiresFrame verify-frame-state)) True)
 !(test (eval (frameBundleHasCurrent (sameFrameBundle))) True)

@@ -11,9 +11,9 @@
 !(import! &self (library MetaMo applications/omegaclaw_v1/context_integration))
 
 !(test (!= (frameStateProjectRelation
-               (FrameRelation frame-a frame-a SameFrame "same" 0.90 Proposed))
+               (FrameRelation frame-a frame-a DuplicateOf "same" 0.90 Proposed))
            ()) True)
-!(test (eval (eval (frameStateRelationEvidence frame-a frame-a SameFrame Proposed)))
+!(test (eval (eval (frameStateRelationEvidence frame-a frame-a DuplicateOf Proposed)))
       VerificationRequired)
 
 (= (relationTestBundle)
@@ -30,7 +30,7 @@
 (relations
          ((FrameStateRelation
             (source-frame frame-a) (target-frame frame-a)
-            (relation-type SameFrame) (reason same-frame) (confidence 0.90)
+            (relation-type DuplicateOf) (reason same-frame) (confidence 0.90)
             (evidence-status VerificationRequired))))
       (runtime (FrameStateRuntime))))
 

@@ -14,18 +14,48 @@
           ($rest (frameStateTake (- $n 1) $tail)))
           (cons-atom $head $rest))))
 
+;; Core relation types that claim two frames are the same work or continue it.
+;; These are checked before they are trusted; other types stay advisory.
+(: VerifiedRelationTypeType Type)
+(: VerifiedRelationType (-> Symbol VerifiedRelationTypeType))
+(VerifiedRelationType DuplicateOf)
+(VerifiedRelationType ContinuationOf)
+(VerifiedRelationType Supersedes)
+
+;; True for a relation type that must be verified before it is trusted.
+;; Example: (relationTypeVerified DuplicateOf) -> True
+(= (relationTypeVerified $type)
+    (!= (collapse (match &self (VerifiedRelationType $type) True)) ())
+)
+
+;; Verification can only gate the cycle when the host can actually run it;
+;; otherwise a flagged relation would leave no available work. The host sets
+;; this when a verify-relation binding is installed.
+!(bind! &relation-verification-available (new-state False))
+
+;; Example: (relationVerificationAvailable) -> False until the host enables it.
+(= (relationVerificationAvailable)
+    (get-state &relation-verification-available)
+)
+
 ;; Preserve host-supplied verification observations, including Unresolved.
-;; Same-frame proposals without an observation still require verification.
+;; A verified relation type without an observation still requires verification.
 ;; This is projection only: it neither authenticates evidence nor grants frame
 ;; mutation authority. The source/target arguments are not inspected.
+;; Example: (frameStateRelationEvidence a b DuplicateOf Unverified) -> VerificationRequired
 (= (frameStateRelationEvidence $source $target $type $evidence)
-   (if (or (== $type SameFrame) (== $type PossibleSameFrame))
-       (case $evidence
-          ((Confirmed Confirmed)
-           (Refuted Refuted)
-           (Unresolved Unresolved)
-           ($_ VerificationRequired)))
-       $evidence))
+    (if (relationTypeVerified $type)
+        (case $evidence
+            (
+                (Confirmed Confirmed)
+                (Refuted Refuted)
+                (Unresolved Unresolved)
+                ($_ VerificationRequired)
+            )
+        )
+        $evidence
+    )
+)
 
 ;; Project a positional FrameRelation into the named fields of
 ;; FrameStateRelation used by MetaMo. Preserve source/target IDs, relation type,
@@ -47,7 +77,7 @@
 
 ;; Core's relation provider emits this named-field Relation shape without an
 ;; evidence status. Supply Unverified, then use the common projection above
-;; (which changes it to VerificationRequired for the two same-frame types).
+;; (which changes it to VerificationRequired for verified relation types).
 (= (frameStateProjectRelation
       (Relation (FrameID-1 $source) (FrameID-2 $target)
                 (Class $type) (Reason $reason) (Confidence $confidence)))
