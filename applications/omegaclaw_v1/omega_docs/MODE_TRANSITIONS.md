@@ -11,6 +11,17 @@ Constitutional modes remain **Engaged, Threat, Rumination, Sleep**. Recovery,
 Interactive, and Orienting remain scheduling classes; ContextFrames **Fast/Slow**
 modes remain host-owned. A mode transition cannot relax policy admission.
 
+## Mode gate scope
+
+`constitutionalModeGate` tightens admission only in Sleep, where it rejects
+candidates that require a frame (`SleepModeOperationalWork`). Threat and
+Rumination add no extra pruning; they shape choice through scheduling
+precedence (Threat-remediation first, Rumination preferring `self-improve`).
+This was decided on 13 December 2026 because no observed behavior called for
+more pruning, and extra rejection in Threat could block legitimate repair work.
+Any future addition must only remove candidates, never admit ones the base gate
+rejects.
+
 ## Registry records
 
 | Record | Meaning |
