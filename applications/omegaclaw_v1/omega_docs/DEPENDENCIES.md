@@ -8,6 +8,12 @@ required changes were local working-tree files.
 The latest compatibility notes come first. Dated sections preserve the setup and
 test evidence from earlier runs; they are not a clean-install lock file.
 
+**Shared `norm` restored, 13 December 2026:** `MetaMo/core/helper.metta`
+defines `norm` again. The application-local `helpers.metta` and the seven
+`tests/shared_core/` wrappers that supplied it are removed; the shared core,
+dynamics and main tests now pass when run directly. Older sections below that
+mention those wrappers describe earlier baselines.
+
 **Direct host command input, 2 November 2026:** deploy matching Core
 `src/dispatch.metta` and `src/loop.metta` with v1's dispatch/operation-selection
 changes. `configureCoreLoopCommandSource` lets the host supply the already

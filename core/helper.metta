@@ -3,9 +3,13 @@
 (= (listDifference $arr1 $arr2)
     (py-call (helpers.list_difference $arr1 $arr2))
 )
-; (= (norm $arr)
-;     (py-call (helpers.norm $arr))
-; )
+
+;; Euclidean norm of a numeric list.
+;; Example: (norm (3 4)) -> 5.0
+(= (norm $arr)
+    (py-call (helpers.norm $arr))
+)
+
 (= (calculateNormDifference $arr1 $arr2)
     (py-call (helpers.calculate_norm_difference $arr1 $arr2))
 )
