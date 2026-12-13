@@ -124,6 +124,11 @@ def binding(command, frame_id, allowed_files, destination=None):
             raise ConfigError("show-current-frame accepts no arguments")
         candidate = "search-knowledge"
         permissions = ["frames.read"]
+    elif skill == "verify-relation":
+        if arguments:
+            raise ConfigError("verify-relation accepts no arguments")
+        candidate = "verify-frame-state"
+        permissions = ["frames.verify"]
     elif skill == "host-maintenance":
         sweep = ("memory-rent", "recharge-accounting", "episode-replay")
         restructuring = ("memory-compression", "memory-reencoding", "evidence-restructuring")

@@ -378,6 +378,44 @@
     (DispatchResult Blocked BudgetRevisionExhausted none))
 !(test (get-state &budget-account-state) (get-state &before-reservation-denial))
 
+!(hostBudgetFixturePublish (hostBudgetState 0 0 0 0))
+
+;; A verify-relation binding makes relation verification available; replacing
+;; the configuration without it withdraws availability.
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "verify"))))
+
+!(test (relationVerificationAvailable) True)
+
+;; The command runs through Core dispatch with a captured ticket, like any other
+;; configured operation, and records host-check evidence.
+!(change-state! &cfv2-current-deliverables ("Inspect the configured frame"))
+
+!(change-state! &cfv2-current-created-at "2026-12-01 10:00:00")
+
+!(change-state! &cfv2-active-framespace
+    ((Frame (frameID "twin-frame") (parent-frameID ()) (source UserDirective) (priority 0.5)
+        (goal-namespace ()) (status Active) (frame-mode Fast) (hypotheses ()) (method ())
+        (history-summary "") (modules ()) (budget ()) (constraints ())
+        (deliverables ("Inspect the configured frame")) (sub-frame-namespace ()) (results ())
+        (created-at "2026-12-01 11:00:00") (updated-at ()) (completed-timestamp ())
+        (completed-summary ()))))
+
+!(change-state! &cfv2-relational-space
+    ((Relation (FrameID-1 "configured-frame") (FrameID-2 "twin-frame") (Class DuplicateOf)
+        (Reason "same request") (Confidence 0.30))))
+
+!(test (coreDispatchCommand
+          (coreDispatchCapture (AdmissionRequest propose-candidate current-frame verify-frame-state))
+          (quote (verify-relation)))
+    (DispatchResult Executed Feasible
+        (RelationVerified "configured-frame" "twin-frame" DuplicateOf Confirmed (same-deliverables))))
+
+!(test (cfv2-relation-evidence-status "configured-frame" "twin-frame" DuplicateOf) Confirmed)
+
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "allowed"))))
+
+!(test (relationVerificationAvailable) False)
+
 ;; A lost callback after a visible effect holds both scopes and never auto-refunds.
 !(hostBudgetFixturePublish (hostBudgetState 0 0 0 0))
 !(bind! &budget-test-effects (new-state 0))

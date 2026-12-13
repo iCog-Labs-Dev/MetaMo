@@ -252,6 +252,8 @@
           (host-maintenance
            (case $value (((MaintenanceCompleted $_ $_ $count $_)
               (if (> $count 0) Success Unobserved)) ($_ Unobserved))))
+          (verify-relation
+           (case $value (((RelationVerified $_ $_ $_ $_ $_) Success) ($_ Unobserved))))
           (show-current-frame
            (if (== (get-metatype $value) Expression)
                (if (== $value ()) Unobserved

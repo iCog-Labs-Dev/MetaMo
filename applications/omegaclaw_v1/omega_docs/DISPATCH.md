@@ -71,8 +71,16 @@ example is a template; importing the module installs nothing.
 | --- | --- | --- | --- | --- |
 | `(read-file "/canonical/allowed/file")` | `execute-skill` | `files.read` and `files.read:/canonical/allowed/file` | None | 1 `commands` / `units` |
 | `(show-current-frame)` | `search-knowledge` | `frames.read` | None | 1 `commands` / `units` |
+| `(verify-relation)` | `verify-frame-state` | `frames.verify` | None | 1 `commands` / `units` |
 | `(send "fixed text")` | `respond` | `channels.send` and `channels.send:local:stdout` | `local:stdout` | 1 `commands` / `units` |
 | `(send "fixed question")` with explicit candidate | `ask-clarification` | `channels.send` and `channels.send:local:stdout` | `local:stdout` | 1 `commands` / `units` |
+
+`(verify-relation)` checks the current frame's first relation that claims
+sameness or continuity (`DuplicateOf`, `ContinuationOf`, `Supersedes`) and has no
+recorded evidence, against the declared frame-fact rules, and records the
+result as host-check evidence. Configuring it also routes a cycle with such a
+relation through verification first. It never merges, rewrites or switches
+frames.
 
 The host supplies actual arguments, while the supported-handler catalog derives
 the default candidate, target, permissions, egress, and costs. An optional
@@ -923,7 +931,7 @@ arbitrary frame switches and mismatched fixed targets remain denied. Outstanding
 or unresolved invocations hold task handoff. See
 `COMMITMENTS.md#per-task-provisioning` for ownership and diagnostics.
 Changing configuration requires explicit trusted reprovisioning or a new process.
-Only `read-file`, `show-current-frame` and local/IRC `send` are supported. Candidate
+Only `read-file`, `show-current-frame`, `verify-relation` and local/IRC `send` are supported. Candidate
 generation and policy still determine which operation can be selected on a given cycle.
 The default Core preparation hook does nothing when the v1 startup adapter is
 absent. Preserve the updated Core `src/dispatch.metta` and `src/loop.metta` with

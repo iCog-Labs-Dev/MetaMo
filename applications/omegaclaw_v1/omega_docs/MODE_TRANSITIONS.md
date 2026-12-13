@@ -495,7 +495,7 @@ Engine library inference/revision rules alone do not supply a host maintenance
 operation or supported native assessment feedback.
 
 The trusted host command catalog in `host/host_dispatch_config.py` resolves
-`read-file`, `show-current-frame`, `send` and explicitly configured
+`read-file`, `show-current-frame`, `verify-relation`, `send` and explicitly configured
 `host-maintenance` commands with approved candidate mappings. Adding a name to
 a policy skill list still grants no handler. There is no separate maintenance
 scheduler or automatic engine/provider activation.

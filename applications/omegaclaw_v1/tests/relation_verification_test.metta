@@ -111,3 +111,43 @@
 
 ;; Checking records nothing.
 !(test (cfv2-relation-evidence-status "same-a" "same-b" DuplicateOf) Unverified)
+
+;; ---------------------------------------------------------------------------
+;; The verify-relation host command
+;; ---------------------------------------------------------------------------
+
+;; The current frame lives in Core's frame cache, not the active space.
+!(change-state! &cfv2-current-frame-id "same-a")
+
+!(change-state! &cfv2-current-parent-frame-id ())
+
+!(change-state! &cfv2-current-deliverables ("Summarize the report"))
+
+!(change-state! &cfv2-current-created-at "2026-12-01 10:00:00")
+
+!(change-state! &cfv2-relational-space
+    ((Relation (FrameID-1 "same-a") (FrameID-2 "same-b") (Class DuplicateOf)
+        (Reason "same request") (Confidence 0.40))
+     (Relation (FrameID-1 "same-a") (FrameID-2 "other") (Class RelatedButSeparate)
+        (Reason "same project") (Confidence 0.70))))
+
+;; The command checks the current frame's pending relation and records the result.
+!(test (verify-relation)
+    (RelationVerified "same-a" "same-b" DuplicateOf Confirmed (same-deliverables)))
+
+!(test (cfv2-relation-evidence-status "same-a" "same-b" DuplicateOf) Confirmed)
+
+!(test (cfv2-relation-evidence-revision "same-a" "same-b" DuplicateOf) 1)
+
+;; Nothing else is pending: advisory types are never checked.
+!(test (verify-relation) (RelationVerificationSkipped NoPendingRelation))
+
+;; A recorded verification is a successful outcome; a skip is not.
+!(test (operationOutcomeStatus (sread "(verify-relation)")
+    (DispatchResult Executed Feasible
+        (RelationVerified "same-a" "same-b" DuplicateOf Confirmed (same-deliverables))))
+    Success)
+
+!(test (operationOutcomeStatus (sread "(verify-relation)")
+    (DispatchResult Executed Feasible (RelationVerificationSkipped NoPendingRelation)))
+    Unobserved)

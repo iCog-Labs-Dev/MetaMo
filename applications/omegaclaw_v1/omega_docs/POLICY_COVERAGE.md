@@ -32,7 +32,7 @@ been enabled; that separate entry point does not provide these guarantees.
 
 The supported production handler catalog is defined by
 [`host/host_dispatch_config.py`](../host/host_dispatch_config.py), `binding`:
-`read-file`, `show-current-frame`, and `send`. Send maps only to `respond` or
+`read-file`, `show-current-frame`, `verify-relation`, and `send`. Send maps only to `respond` or
 `ask-clarification`. The host derives metadata from the actual command; JSON
 cannot substitute permissions, egress, target or costs. Other Core skills being
 listed in a prompt does not make them executable through this catalog.

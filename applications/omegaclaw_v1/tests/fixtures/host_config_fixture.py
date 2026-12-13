@@ -51,6 +51,11 @@ def write(variant):
         config["global"]["constraints"] = [["MaxCost", "commands", "units", 0]]
     elif variant == "empty":
         config["commands"] = []
+    elif variant == "verify":
+        config["commands"].append({"skill": "verify-relation", "arguments": []})
+        for scope in ("global", "frame"):
+            config[scope]["skills"].append("verify-relation")
+            config[scope]["permissions"].append("frames.verify")
     elif variant == "invalid":
         config["frame"]["constraints"].append(["UnimplementedConstraint", "x"])
     elif variant != "allowed":

@@ -321,6 +321,15 @@ class HostDispatchConfigTests(unittest.TestCase):
             with self.subTest(version=version), self.assertRaises(config.ConfigError):
                 config.build_config(value)
 
+    def test_verify_relation_binding_has_fixed_requirements(self):
+        binding = config.binding({'skill': 'verify-relation', 'arguments': []}, 'frame-1', [])
+        operation = binding[3]
+        self.assertEqual(binding[1], ['verify-relation'])
+        self.assertIn(['candidate', 'verify-frame-state'], operation)
+        self.assertIn(['permissions', ['frames.verify']], operation)
+        with self.assertRaises(config.ConfigError):
+            config.binding({'skill': 'verify-relation', 'arguments': ['frame-2']}, 'frame-1', [])
+
     def test_policy_set_holds_at_most_64_constraints(self):
         for name in ("global", "frame"):
             value = copy.deepcopy(self.value)

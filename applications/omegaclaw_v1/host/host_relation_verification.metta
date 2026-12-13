@@ -118,3 +118,67 @@
         )
     )
 )
+
+;; The outcome of one verify-relation command.
+(: RelationVerifiedType Type)
+(: RelationVerified (-> Atom Atom Symbol Symbol Atom RelationVerifiedType))
+(: RelationVerificationSkipped (-> Symbol RelationVerifiedType))
+
+;; True for a stored relation of a verified type that has no evidence yet.
+;; Example: an Unverified DuplicateOf relation -> True
+(= (hostRelationPending $relation)
+    (case $relation
+        (
+            (
+                (Relation (FrameID-1 $a) (FrameID-2 $b) (Class $type) $_ $_)
+                (and (relationTypeVerified $type)
+                     (== (cfv2-relation-evidence-status $a $b $type) Unverified))
+            )
+            ($_ False)
+        )
+    )
+)
+
+;; The first pending relation of the current frame, or None.
+;; Example: (hostPendingRelation) -> (Relation (FrameID-1 "a") (FrameID-2 "b") (Class DuplicateOf) ...)
+(= (hostPendingRelation)
+    (let $pending (filter-atom (cfv2-get-relation (get-state &cfv2-current-frame-id)) $relation
+                     (hostRelationPending $relation))
+        (if (== $pending ())
+            None
+            (car-atom $pending)
+        )
+    )
+)
+
+;; Check one relation and record the result as host-check evidence at the
+;; revision the check saw, so a concurrent or repeated delivery is rejected.
+;; Example: (hostVerifyRelation relation) -> (RelationVerified "a" "b" DuplicateOf Refuted (parent-child))
+(= (hostVerifyRelation (Relation (FrameID-1 $a) (FrameID-2 $b) (Class $type) $_ $_))
+    (let*
+        (
+            ($revision (cfv2-relation-evidence-revision $a $b $type))
+            ((RelationCheck $status $basis) (hostRelationCheck $a $b $type))
+            ($recorded (cfv2-record-relation-evidence $a $b $type $revision $status host-check $basis))
+        )
+        (case $recorded
+            (
+                ((RelationEvidenceRecorded $_ $_ $_ $_ $_) (RelationVerified $a $b $type $status $basis))
+                ((RelationEvidenceRejected $reason) (RelationVerificationSkipped $reason))
+            )
+        )
+    )
+)
+
+;; Handler for the host command (verify-relation), run through normal dispatch.
+;; It checks the current frame's first pending relation and never merges,
+;; rewrites or switches frames.
+;; Example: with nothing pending -> (RelationVerificationSkipped NoPendingRelation)
+(= (verify-relation)
+    (case (hostPendingRelation)
+        (
+            (None (RelationVerificationSkipped NoPendingRelation))
+            ($relation (hostVerifyRelation $relation))
+        )
+    )
+)

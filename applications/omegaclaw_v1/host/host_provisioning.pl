@@ -25,7 +25,18 @@ mm_install_config(Source, CompletionSource, Owner) :-
                mm_dispatch_register(Command2, Request2, Operation2)),
         retractall(mm_dispatch_owner(_)),
         ( var(Owner) -> true ; assertz(mm_dispatch_owner(Owner)) )
-    ))).
+    ))),
+    mm_set_relation_verification(Bindings).
+
+% Relation verification gates the cycle only when the host can run it: a
+% verify-relation binding is installed. The flag lives in the MeTTa relation
+% module; without that module loaded there is nothing to gate.
+mm_set_relation_verification(Bindings) :-
+    (   memberchk(['HostCommandBinding',['verify-relation'],_,_], Bindings)
+    ->  Available = true
+    ;   Available = false
+    ),
+    catch(eval(['change-state!','&relation-verification-available',Available], _), _, true).
 
 % Example: hostInstallConfig(Source, CompletionSource) replaces the session's
 % policies and bindings from trusted configuration.
@@ -84,7 +95,8 @@ hostClearTaskPolicy :-
           (   mm_dispatch_owner(_)
           ->  oc_dispatch_mutate((retractall(mm_dispatch_binding(_,_,_)),
                                   retractall(mm_dispatch_owner(_)),
-                                  mm_dispatch_set_policies([],[])))
+                                  mm_dispatch_set_policies([],[]))),
+              mm_set_relation_verification([])
           ;   true
           )
       )).
