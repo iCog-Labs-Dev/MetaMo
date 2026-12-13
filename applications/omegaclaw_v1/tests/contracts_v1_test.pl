@@ -92,6 +92,12 @@ test(no_current_frame) :-
     contractFixtureSet([payload,runtime,'budget-state'],['BudgetRef',"host-A","global-budget",2],R2,R3), valid(R3).
 test(mismatched_current) :- change('FrameStateBundle',[payload,root,'current-frame-id'],"other",R), invalid(R,'InvalidValue').
 test(snapshot_identity) :- change('FrameStateBundle',['record-id'],"other",R), invalid(R,'InvalidValue').
+
+test(frame_statuses, [forall(member(S,['Active','Focused','Suspended','Blocked','Completed','Failed','Archived']))]) :-
+    change('FrameStateBundle',[payload,current,status],S,R), valid(R).
+
+test(commitment_events_are_not_frame_statuses, [forall(member(S,['Abandoned','Superseded']))]) :-
+    change('FrameStateBundle',[payload,current,status],S,R), invalid(R,'InvalidValue').
 test(cross_host) :- change('ExecutionOutcome',[payload,dispatch],['DispatchRef',"host-B","dispatch"],R), invalid(R,'InvalidValue').
 test(wrong_ref_type) :- change('ExecutionOutcome',[payload,dispatch],['RecordRef',"host-A","dispatch"],R), invalid(R,'InvalidValue').
 test(proposal_kinds, [forall(member(K,['propose-candidate','request-attention','request-frame-switch','request-mode-change']))]) :-

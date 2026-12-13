@@ -7,6 +7,12 @@
       ((ModeOperation $_ $inner) $inner)
       ($_ $operation))))
 
+;; Frame statuses Core publishes, as listed in the boundary contract.
+;; Abandoned and Superseded are commitment events, not frame statuses.
+;; Example: (requestFrameStatusValid Suspended) -> True
+(= (requestFrameStatusValid $status)
+   (tpContains (Active Focused Suspended Blocked Completed Failed Archived) $status))
+
 (= (requestBundleShapeValid $bundle)
    (case $bundle (
       ((FrameStateBundle (root (FrameStateRoot $_ $_ (mode $rootMode) $_ $_))
@@ -15,7 +21,7 @@
           $_ (relations $_) (runtime $_))
        (tpAllTrue ((tpFrameId $id) (tpContains (Fast Slow) $rootMode)
           (tpContains (Fast Slow) $mode)
-          (tpContains (Active Focused Completed Blocked Abandoned Superseded) $status))))
+          (requestFrameStatusValid $status))))
       ($_ False))))
 
 (= (requestFrameReason $origin $target $requested)

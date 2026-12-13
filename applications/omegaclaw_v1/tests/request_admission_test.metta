@@ -140,6 +140,14 @@
 !(test (requestBundleShapeValid (requestBundle 42 Active Fast)) False)
 !(test (requestBundleShapeValid (requestBundle (Frame-native) Active Fast)) False)
 
+;; Frame statuses follow Core and the boundary contract.
+!(test (requestBundleShapeValid (requestBundle "f" Suspended Fast)) True)
+!(test (requestBundleShapeValid (requestBundle "f" Failed Fast)) True)
+!(test (requestBundleShapeValid (requestBundle "f" Archived Fast)) True)
+!(test (requestBundleShapeValid (requestBundle "f" Abandoned Fast)) False)
+!(test (requestBundleShapeValid (requestBundle "f" Superseded Fast)) False)
+!(test (requestBundleShapeValid (requestBundle "f" Unknown Fast)) False)
+
 ;; Representation errors are rejected before concrete policy or scoring.
 !(test (getStatus (reasonerProposalAdmissionForOperation (originBundle) (originBundle)
    (quote (ReasonerMotivationalProposal "" nars propose-candidate current-frame

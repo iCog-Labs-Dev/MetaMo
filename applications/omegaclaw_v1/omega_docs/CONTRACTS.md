@@ -555,8 +555,9 @@ Nested record shapes:
 
 `REFS` and `RELATIONS` are lists of the respective records, not compacted text.
 `MODE` is `Fast | Slow`; it is distinct from a constitutional mode. `STATUS` is
-`Active | Focused | Completed | Blocked | Abandoned | Superseded`. The host
-adapter must explicitly map its native statuses into these values. Relation
+`Active | Focused | Suspended | Blocked | Completed | Failed | Archived`, matching
+Core's frame statuses. `Abandoned` and `Superseded` are commitment lifecycle
+events, not frame statuses. Relation
 `TYPE` must be in a shared versioned host relation-type registry.
 `RELATION-EVIDENCE-STATUS` is `Unverified | VerificationRequired | Confirmed |
 Refuted | Unresolved`. `VerificationRequired` is a pending verification request,

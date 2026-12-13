@@ -49,7 +49,7 @@ mmc_fields('FrameVerificationEvidence', [relation-ref('RelationRef'), 'source-fr
     observations-list(ref('ObservationRef')), execution-optional(ref('ExecutionRef'))]).
 
 mmc_enum(mode, ['Fast','Slow']).
-mmc_enum(status, ['Active','Focused','Completed','Blocked','Abandoned','Superseded']).
+mmc_enum(status, ['Active','Focused','Suspended','Blocked','Completed','Failed','Archived']).
 % PeTTa parses MeTTa True/False as the Prolog atoms true/false.
 mmc_enum(boolean, [true,false]).
 mmc_enum(constitutional_mode, ['Engaged','Threat','Rumination','Sleep']).
