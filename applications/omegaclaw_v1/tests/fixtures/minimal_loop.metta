@@ -15,12 +15,12 @@
 ;; the MetaMo boundary contract rather than external runtime state.
 (= (minimalDemoBundle)
    (FrameStateBundle
-      (root (FrameStateRoot demo-root demo-frame (mode Fast)
-             (ResourceBudget 10 10 units (status Open)) demo-constraints))
+      (root (FrameStateRoot (id demo-root) (current-frame-id demo-frame) (mode Fast)
+             (global-budget (ResourceBudget 10 10 units (status Open))) (global-constraints demo-constraints)))
       (current (FrameStateCurrent
          (id demo-frame)
          (parent ())
-         UserDirective
+         (source UserDirective)
          (status Active)
          (frame-mode Fast)
          (priority 0.8)
@@ -31,7 +31,7 @@
          (budget (ResourceBudget 10 10 units (status Open)))
          (constraints demo-constraints)
          (certified-method demo-method)))
-      (index (active ()) (completed ()))
+      (index (FrameStateIndex (active ()) (completed ())))
       (relations ())
       (runtime (FrameStateRuntime
          (new-message True)

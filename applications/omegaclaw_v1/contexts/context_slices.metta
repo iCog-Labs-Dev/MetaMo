@@ -16,13 +16,6 @@
          (current-frame-id $currentID)
          (mode $mode))))
 
-;; ContextFrames fixtures may use the compact positional root form.
-(= (frameStateSliceRoot
-      (FrameStateRoot $id $currentID (mode $mode) $_ $_))
-   (FrameSliceRoot
-      (current-frame-id $currentID)
-      (mode $mode)))
-
 (= (frameStateSliceCurrentMinimal $current)
    (let (FrameStateCurrent
             (id $id)
@@ -44,12 +37,6 @@
          (status $status)
          (priority $priority)
          (budget $budget))))
-
-(= (frameStateSliceCurrentMinimal
-      (FrameStateCurrent $id $_ $_ (status $status) $_ (priority $priority)
-         $_ $_ $_ (budget $budget) $_ $_ $_))
-   (FrameSliceCurrent
-      (id $id) (status $status) (priority $priority) (budget $budget)))
 
 (= (frameStateSliceCurrentSummary $current)
    (let (FrameStateCurrent
@@ -173,7 +160,7 @@
                      $bundle $runtime)))))
 
 (= (frameStateForSlice IndexOverview
-      (FrameStateBundle (root $root) $_ (index $active $completed) $_ $_))
+      (FrameStateBundle (root $root) $_ (index (FrameStateIndex $active $completed)) $_ $_))
    ;; Index overview exposes the bounded active/completed references already
    ;; captured in the supplied bundle.
    (FrameStateSlice

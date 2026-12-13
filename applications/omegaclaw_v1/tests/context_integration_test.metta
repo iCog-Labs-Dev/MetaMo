@@ -62,11 +62,11 @@
 ;; ---------------------------------------------------------------------------
 (= (pureTestBundle)
    (FrameStateBundle
-      (root (FrameStateRoot root-id current-id (mode Fast) root-budget root-constraints))
+      (root (FrameStateRoot (id root-id) (current-frame-id current-id) (mode Fast) (global-budget root-budget) (global-constraints root-constraints)))
       (current (FrameStateCurrent
          (id current-id)
          (parent ())
-         UserDirective
+         (source UserDirective)
          (status Active)
          (frame-mode Fast)
          (priority 0.8)
@@ -77,7 +77,7 @@
          (budget open-budget)
          (constraints compact-constraints)
          (certified-method certified-method)))
-      (index (active (a b)) (completed (c)))
+      (index (FrameStateIndex (active (a b)) (completed (c))))
       (relations
          ((FrameStateRelation
             (source-frame current-id)
@@ -146,8 +146,8 @@
 !(setConstitutionalMode Engaged)
 
 (= (hasTypedHistorySummary
-      (FrameStateCurrent $_ $_ $_ $_ $_ $_ $_
-         (history-summary $_) $_ $_ $_ $_ $_))
+      (FrameStateCurrent (id $_) (parent $_) (source $_) (status $_) (frame-mode $_) (priority $_) (goal-summary $_)
+         (history-summary $_) (deliverable-summary $_) (results-summary $_) (budget $_) (constraints $_) (certified-method $_)))
    True)
 
 !(test (!= (frameStateForMetaMo) ()) True)
@@ -184,15 +184,15 @@
 ;; feasibility gate.
 (= (sameFrameBundle)
    (FrameStateBundle
-      (root (FrameStateRoot root-id frame-a (mode Fast)
-             (ResourceBudget 10 10 units (status Open)) root-constraints))
+      (root (FrameStateRoot (id root-id) (current-frame-id frame-a) (mode Fast)
+             (global-budget (ResourceBudget 10 10 units (status Open))) (global-constraints root-constraints)))
       (current (FrameStateCurrent
-         (id frame-a) (parent ()) UserDirective (status Active) (frame-mode Fast)
+         (id frame-a) (parent ()) (source UserDirective) (status Active) (frame-mode Fast)
          (priority 0.8) (goal-summary goal) (history-summary history)
          (deliverable-summary deliverable) (results-summary results)
          (budget (ResourceBudget 10 10 units (status Open)))
          (constraints constraints) (certified-method method)))
-      (index (active ()) (completed ()))
+      (index (FrameStateIndex (active ()) (completed ())))
       (relations
          ((FrameStateRelation
             (source-frame frame-a) (target-frame frame-a)

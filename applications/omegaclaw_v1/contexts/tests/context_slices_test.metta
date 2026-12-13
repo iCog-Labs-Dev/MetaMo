@@ -12,12 +12,12 @@
 
 (= (sliceTestBundle)
    (FrameStateBundle
-      (root (FrameStateRoot snapshot-root current-id (mode SnapshotMode)
-             root-budget root-constraints))
+      (root (FrameStateRoot (id snapshot-root) (current-frame-id current-id) (mode SnapshotMode)
+             (global-budget root-budget) (global-constraints root-constraints)))
       (current (FrameStateCurrent
-         current-id
+         (id current-id)
          (parent snapshot-parent)
-         SnapshotSource
+         (source SnapshotSource)
          (status SnapshotStatus)
          (frame-mode SnapshotFrameMode)
          (priority 0.91)
@@ -28,7 +28,7 @@
          (budget snapshot-budget)
          (constraints snapshot-constraints)
          (certified-method snapshot-method)))
-      (index (active (snapshot-active)) (completed (snapshot-completed)))
+      (index (FrameStateIndex (active (snapshot-active)) (completed (snapshot-completed))))
       (relations (snapshot-relations))
       (runtime (FrameStateRuntime
          (new-message SnapshotNewMessage)

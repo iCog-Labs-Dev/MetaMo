@@ -18,21 +18,21 @@
 
 (= (relationTestBundle)
    (FrameStateBundle
-      (root (FrameStateRoot root-id frame-a (mode Fast)
-             (ResourceBudget 10 10 units (status Open)) root-constraints))
+      (root (FrameStateRoot (id root-id) (current-frame-id frame-a) (mode Fast)
+             (global-budget (ResourceBudget 10 10 units (status Open))) (global-constraints root-constraints)))
       (current (FrameStateCurrent
-         (id frame-a) (parent ()) UserDirective (status Active) (frame-mode Fast)
+         (id frame-a) (parent ()) (source UserDirective) (status Active) (frame-mode Fast)
          (priority 0.8) (goal-summary goal) (history-summary history)
          (deliverable-summary deliverable) (results-summary results)
          (budget (ResourceBudget 10 10 units (status Open)))
          (constraints constraints) (certified-method method)))
-      (index (active ()) (completed ()))
+      (index (FrameStateIndex (active ()) (completed ())))
 (relations
          ((FrameStateRelation
             (source-frame frame-a) (target-frame frame-a)
             (relation-type SameFrame) (reason same-frame) (confidence 0.90)
             (evidence-status VerificationRequired))))
-      (runtime ())))
+      (runtime (FrameStateRuntime))))
 
 
 !(test (eval (bundleNeedsRelationVerification (relationTestBundle))) True)

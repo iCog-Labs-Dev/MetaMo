@@ -12,15 +12,15 @@
 
 (= (accessorTestBundle)
    (FrameStateBundle
-      (root (FrameStateRoot root-id current-id (mode Fast)
-             root-budget root-constraints))
+      (root (FrameStateRoot (id root-id) (current-frame-id current-id) (mode Fast)
+             (global-budget root-budget) (global-constraints root-constraints)))
       (current (FrameStateCurrent
-         (id current-id) (parent parent-id) UserDirective (status Active)
+         (id current-id) (parent parent-id) (source UserDirective) (status Active)
          (frame-mode Fast) (priority 0.8) (goal-summary compact-goal)
          (history-summary compact-history) (deliverable-summary compact-deliverable)
          (results-summary compact-results) (budget open-budget)
          (constraints compact-constraints) (certified-method certified-method)))
-      (index (active (active-frame)) (completed (completed-frame)))
+      (index (FrameStateIndex (active (active-frame)) (completed (completed-frame))))
       (relations (relation-evidence))
       (runtime (FrameStateRuntime
          (new-message True) (message-present True) (message-summary compact-message)
@@ -30,11 +30,12 @@
          (budget-state open-budget)))))
 
 !(test (frameBundleRoot (accessorTestBundle))
-      (FrameStateRoot root-id current-id (mode Fast) root-budget root-constraints))
+      (FrameStateRoot (id root-id) (current-frame-id current-id) (mode Fast)
+         (global-budget root-budget) (global-constraints root-constraints)))
 !(test (frameBundleCurrentId (accessorTestBundle)) current-id)
 !(test (frameBundleCurrent (accessorTestBundle))
       (FrameStateCurrent
-         (id current-id) (parent parent-id) UserDirective (status Active)
+         (id current-id) (parent parent-id) (source UserDirective) (status Active)
          (frame-mode Fast) (priority 0.8) (goal-summary compact-goal)
          (history-summary compact-history) (deliverable-summary compact-deliverable)
          (results-summary compact-results) (budget open-budget)

@@ -33,19 +33,19 @@
    (FrameStateBundle
       (root (FrameStateRoot root-id ()))
       (current (FrameStateCurrent
-         (id none) (parent ()) source (status Active) (frame-mode Fast)
-         (priority 0.5) goal history deliverables results budget constraints method))
-      (index (active ()) (completed ()))
+         (id none) (parent ()) (source source) (status Active) (frame-mode Fast)
+         (priority 0.5) (goal-summary goal) (history-summary history) (deliverable-summary deliverables) (results-summary results) (budget budget) (constraints constraints) (certified-method method)))
+      (index (FrameStateIndex (active ()) (completed ())))
       (relations ())
       (runtime runtime)))
 
 (= (validBundle)
    (FrameStateBundle
-      (root (FrameStateRoot root-id current-id (mode Fast) budget constraints))
+      (root (FrameStateRoot (id root-id) (current-frame-id current-id) (mode Fast) (global-budget budget) (global-constraints constraints)))
       (current (FrameStateCurrent
-         (id current-id) (parent ()) source (status Active) (frame-mode Fast)
-         (priority 0.5) goal history deliverables results budget constraints method))
-      (index (active ()) (completed ()))
+         (id current-id) (parent ()) (source source) (status Active) (frame-mode Fast)
+         (priority 0.5) (goal-summary goal) (history-summary history) (deliverable-summary deliverables) (results-summary results) (budget budget) (constraints constraints) (certified-method method)))
+      (index (FrameStateIndex (active ()) (completed ())))
       (relations ())
       (runtime runtime)))
 

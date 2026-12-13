@@ -4,13 +4,13 @@
 
 (= (pruningBundle)
    (FrameStateBundle
-      (root (FrameStateRoot root "policy-frame" (mode Fast) () ()))
-      (current (FrameStateCurrent (id "policy-frame") (parent ()) UserDirective
+      (root (FrameStateRoot (id root) (current-frame-id "policy-frame") (mode Fast) (global-budget ()) (global-constraints ())))
+      (current (FrameStateCurrent (id "policy-frame") (parent ()) (source UserDirective)
          (status Active) (frame-mode Fast) (priority 1.0)
          (goal-summary "task") (history-summary "") (deliverable-summary "")
          (results-summary "") (budget (ResourceBudget 10 10 units (status Open)))
          (constraints ()) (certified-method ())))
-      (index (active ()) (completed ())) (relations ())
+      (index (FrameStateIndex (active ()) (completed ()))) (relations ())
       (runtime (FrameStateRuntime (new-message False) (message-present False)
          (message-summary "") (task-open True) (task-execution-observed "")
          (active-task-summary "task") (last-results-summary "") (error "")

@@ -46,12 +46,12 @@
 
 (= (modeTestBundle $id)
    (FrameStateBundle
-      (root (FrameStateRoot root $id (mode Fast) () ()))
-      (current (FrameStateCurrent (id $id) (parent ()) UserDirective
+      (root (FrameStateRoot (id root) (current-frame-id $id) (mode Fast) (global-budget ()) (global-constraints ())))
+      (current (FrameStateCurrent (id $id) (parent ()) (source UserDirective)
          (status Active) (frame-mode Fast) (priority 1.0)
          (goal-summary task) (history-summary history) (deliverable-summary result)
          (results-summary "") (budget open-budget) (constraints ()) (certified-method ())))
-      (index (active ()) (completed ())) (relations ()) (runtime ())))
+      (index (FrameStateIndex (active ()) (completed ()))) (relations ()) (runtime (FrameStateRuntime))))
 
 (= (modeTestRefresh $id)
    (let $_ (refreshConstitutionalMode (modeTestBundle $id)) (constitutionalMode)))

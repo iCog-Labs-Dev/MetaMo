@@ -10,7 +10,7 @@
 (= (frameBundleCurrent $bundle)
    (let (FrameStateBundle $_ (current $current) $_ $_ $_) $bundle $current))
 (= (frameBundleIndex $bundle)
-   (let (FrameStateBundle $_ $_ (index $active $completed) $_ $_)
+   (let (FrameStateBundle $_ $_ (index (FrameStateIndex $active $completed)) $_ $_)
          $bundle
       (index $active $completed)))
 (= (frameBundleRelations $bundle)

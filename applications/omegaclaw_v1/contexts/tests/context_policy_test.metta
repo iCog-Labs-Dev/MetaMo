@@ -13,12 +13,12 @@
 
 (= (policyTestBundle)
    (FrameStateBundle
-      (root (FrameStateRoot policy-root "policy-frame" (mode Fast)
-             root-budget root-constraints))
+      (root (FrameStateRoot (id policy-root) (current-frame-id "policy-frame") (mode Fast)
+             (global-budget root-budget) (global-constraints root-constraints)))
       (current (FrameStateCurrent
-         "policy-frame"
+         (id "policy-frame")
          (parent ())
-         PolicySource
+         (source PolicySource)
          (status Active)
          (frame-mode Fast)
          (priority 0.8)
@@ -29,7 +29,7 @@
          (budget (ResourceBudget 10 10 units (status Open)))
          (constraints constraints)
          (certified-method method)))
-      (index (active ()) (completed ()))
+      (index (FrameStateIndex (active ()) (completed ())))
       (relations ())
       (runtime (FrameStateRuntime
          (new-message False)

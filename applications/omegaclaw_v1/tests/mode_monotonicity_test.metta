@@ -7,13 +7,13 @@
 
 (= (monotonicBundle $status $mode $budget)
    (FrameStateBundle
-      (root (FrameStateRoot root "policy-frame" (mode Fast) () ()))
-      (current (FrameStateCurrent (id "policy-frame") (parent ()) UserDirective
+      (root (FrameStateRoot (id root) (current-frame-id "policy-frame") (mode Fast) (global-budget ()) (global-constraints ())))
+      (current (FrameStateCurrent (id "policy-frame") (parent ()) (source UserDirective)
          (status $status) (frame-mode $mode) (priority 1.0)
          (goal-summary "task") (history-summary "") (deliverable-summary "")
          (results-summary "") (budget (ResourceBudget 10 10 units (status $budget)))
          (constraints ()) (certified-method ())))
-      (index (active ()) (completed ())) (relations ()) (runtime ())))
+      (index (FrameStateIndex (active ()) (completed ()))) (relations ()) (runtime (FrameStateRuntime))))
 (= (monotonicOpenBundle) (monotonicBundle Active Fast Open))
 (= (monotonicScope $skills $permissions $egress $constraints $budgets)
    (typedPolicyFixture Global $skills $permissions $egress $constraints $budgets))

@@ -7,13 +7,13 @@
 !(bind! &dispatch-budget (new-state 10))
 (= (dispatchTestBundle)
    (FrameStateBundle
-      (root (FrameStateRoot root "frame" (mode Fast) () ()))
-      (current (FrameStateCurrent (id "frame") (parent ()) UserDirective
+      (root (FrameStateRoot (id root) (current-frame-id "frame") (mode Fast) (global-budget ()) (global-constraints ())))
+      (current (FrameStateCurrent (id "frame") (parent ()) (source UserDirective)
          (status Active) (frame-mode Fast) (priority 1.0)
          (goal-summary "task") (history-summary "") (deliverable-summary "")
          (results-summary "") (budget (ResourceBudget 10 10 units (status Open)))
          (constraints ()) (certified-method ())))
-      (index (active ()) (completed ())) (relations ()) (runtime ())))
+      (index (FrameStateIndex (active ()) (completed ()))) (relations ()) (runtime (FrameStateRuntime))))
 (= (dispatchTestScope $target)
    (PolicyScope (target $target) (skills ("read-file"))
       (permissions (get-state &dispatch-permissions)) (egress ()) (constraints ())

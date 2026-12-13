@@ -5,13 +5,14 @@
 
 (= (requestBundle $id $status $mode)
    (FrameStateBundle
-      (root (FrameStateRoot root "origin" (mode Fast) () ()))
-      (current (FrameStateCurrent (id $id) (parent ()) UserDirective
+      (root (FrameStateRoot (id root) (current-frame-id "origin") (mode Fast)
+         (global-budget ()) (global-constraints ())))
+      (current (FrameStateCurrent (id $id) (parent ()) (source UserDirective)
          (status $status) (frame-mode $mode) (priority 0.5)
          (goal-summary "task") (history-summary "") (deliverable-summary "")
          (results-summary "") (budget (ResourceBudget 10 10 units (status Open)))
          (constraints ()) (certified-method ())))
-      (index (active ()) (completed ())) (relations ())
+      (index (FrameStateIndex (active ()) (completed ()))) (relations ())
       (runtime (FrameStateRuntime (new-message False) (message-present False)
          (message-summary "") (task-open True) (task-execution-observed "")
          (active-task-summary "task") (last-results-summary "") (error "")
@@ -142,11 +143,69 @@
 
 ;; Frame statuses follow Core and the boundary contract.
 !(test (requestBundleShapeValid (requestBundle "f" Suspended Fast)) True)
+
 !(test (requestBundleShapeValid (requestBundle "f" Failed Fast)) True)
+
 !(test (requestBundleShapeValid (requestBundle "f" Archived Fast)) True)
+
 !(test (requestBundleShapeValid (requestBundle "f" Abandoned Fast)) False)
+
 !(test (requestBundleShapeValid (requestBundle "f" Superseded Fast)) False)
+
 !(test (requestBundleShapeValid (requestBundle "f" Unknown Fast)) False)
+
+;; Each published record has exactly its tagged fields, once each, in order.
+(= (taggedBundle $root $current $index $runtime)
+    (FrameStateBundle (root $root) (current $current) (index $index)
+        (relations ()) (runtime $runtime)))
+
+(= (validRoot)
+    (FrameStateRoot (id root) (current-frame-id "f") (mode Fast)
+        (global-budget ()) (global-constraints ())))
+
+(= (validCurrent)
+    (FrameStateCurrent (id "f") (parent ()) (source UserDirective) (status Active)
+        (frame-mode Fast) (priority 0.5) (goal-summary "") (history-summary "")
+        (deliverable-summary "") (results-summary "") (budget ()) (constraints ())
+        (certified-method "")))
+
+(= (validIndex) (FrameStateIndex (active ()) (completed ())))
+
+(= (validRuntime) (FrameStateRuntime (new-message False) (error "")))
+
+!(test (requestBundleShapeValid (taggedBundle (validRoot) (validCurrent) (validIndex) (validRuntime))) True)
+
+;; A duplicated root field.
+!(test (requestBundleShapeValid (taggedBundle
+    (FrameStateRoot (id root) (current-frame-id "f") (mode Fast) (mode Slow)
+        (global-budget ()) (global-constraints ()))
+    (validCurrent) (validIndex) (validRuntime))) False)
+
+;; An unexpected current-frame field.
+!(test (requestBundleShapeValid (taggedBundle (validRoot)
+    (FrameStateCurrent (id "f") (parent ()) (source UserDirective) (status Active)
+        (frame-mode Fast) (priority 0.5) (goal-summary "") (history-summary "")
+        (deliverable-summary "") (results-summary "") (budget ()) (constraints ())
+        (certified-method "") (extra True))
+    (validIndex) (validRuntime))) False)
+
+;; A missing field, an untagged field and reordered fields.
+!(test (requestBundleShapeValid (taggedBundle
+    (FrameStateRoot (id root) (current-frame-id "f") (mode Fast) (global-budget ()))
+    (validCurrent) (validIndex) (validRuntime))) False)
+
+!(test (requestBundleShapeValid (taggedBundle
+    (FrameStateRoot root "f" (mode Fast) () ())
+    (validCurrent) (validIndex) (validRuntime))) False)
+
+!(test (requestBundleShapeValid (taggedBundle (validRoot) (validCurrent)
+    (FrameStateIndex (completed ()) (active ())) (validRuntime))) False)
+
+;; Runtime fields are optional, but each tag occurs once.
+!(test (requestBundleShapeValid (taggedBundle (validRoot) (validCurrent) (validIndex)
+    (FrameStateRuntime (error "") (error "x")))) False)
+
+!(test (requestBundleShapeValid (taggedBundle (validRoot) (validCurrent) (validIndex) ())) False)
 
 ;; Representation errors are rejected before concrete policy or scoring.
 !(test (getStatus (reasonerProposalAdmissionForOperation (originBundle) (originBundle)

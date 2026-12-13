@@ -3,13 +3,13 @@
 
 (= (schedulingTestBundle $mode $budget)
    (FrameStateBundle
-      (root (FrameStateRoot root frame-a (mode $mode) () ()))
-      (current (FrameStateCurrent (id frame-a) (parent ()) UserDirective
+      (root (FrameStateRoot (id root) (current-frame-id frame-a) (mode $mode) (global-budget ()) (global-constraints ())))
+      (current (FrameStateCurrent (id frame-a) (parent ()) (source UserDirective)
          (status Active) (frame-mode $mode) (priority 1.0)
          (goal-summary task) (history-summary history) (deliverable-summary result)
          (results-summary "") (budget (ResourceBudget 10 10 units (status $budget)))
          (constraints ()) (certified-method ())))
-      (index (active ()) (completed ())) (relations ()) (runtime ())))
+      (index (FrameStateIndex (active ()) (completed ()))) (relations ()) (runtime (FrameStateRuntime))))
 
 (= (schedulingTestState)
    (motivation (0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1)
