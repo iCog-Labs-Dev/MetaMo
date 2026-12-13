@@ -34,8 +34,22 @@
              ((ResourceBudget $_ $_ $_ (status Exhausted)) False)
              ($_ True))))))
 
+;; Candidates a request may name. request_admission reuses this vocabulary.
+;; Example: (requestCandidateValid respond) -> True
+(= (requestCandidateValid $candidate)
+   (tpContains (respond retrieve-memory search-knowledge execute-skill learn
+      self-improve background-work recall-goals invent-goal plan-goal
+      repair-failure defer verify-frame-state ask-clarification) $candidate))
+
+;; Registered candidates: the request vocabulary plus the no-action candidate.
+;; Example: (candidateRegistered none) -> True; (candidateRegistered rm-rf) -> False
+(= (candidateRegistered $candidate)
+   (or (== $candidate none) (requestCandidateValid $candidate)))
+
 ;; These candidates can cause work or side effects and therefore require an
-;; admitted, active, mode-compatible frame with an open budget.
+;; admitted, active, mode-compatible frame with an open budget. Unregistered
+;; candidates also require one, so every caller fails closed on them.
+;; Example: (candidateRequiresFrame respond) -> False
 (= (candidateRequiresFrame $candidate)
    (case $candidate
       ((execute-skill True)
@@ -46,7 +60,7 @@
        (plan-goal True)
        (repair-failure True)
        (verify-frame-state True)
-       ($_ False))))
+       ($_ (not (candidateRegistered $candidate))))))
 
 (= (frameBundleHasCurrent $bundle)
    (not (== (frameBundleCurrentId $bundle) ())))
@@ -67,20 +81,23 @@
    (and (not (== $status Closed))
         (not (== $status Exhausted))))
 (= (frameBundleBudgetOpenValue open-budget) True)
+
 ;; Base policy example:
    ;;   `(contextPolicyGate $bundle execute-skill)` returns either
    ;;   `(GateDecision Admitted Feasible)` or a typed rejection such as
    ;;   `(GateDecision Rejected BudgetExhausted)`.
    ;; Candidates that do not require a frame, such as `respond`, may be
    ;; admitted even when the current-frame requirement is false.
+   ;; An unregistered candidate is rejected with `InvalidCandidate`.
 (= (contextPolicyGate $bundle $candidate)
-   
-   (contextPolicyGateFacts
-      (candidateRequiresFrame $candidate)
-      (frameBundleHasCurrent $bundle)
-      (frameBundleActive $bundle)
-      (frameBundleModeCompatible $bundle)
-      (frameBundleBudgetOpen $bundle)))
+   (if (candidateRegistered $candidate)
+       (contextPolicyGateFacts
+          (candidateRequiresFrame $candidate)
+          (frameBundleHasCurrent $bundle)
+          (frameBundleActive $bundle)
+          (frameBundleModeCompatible $bundle)
+          (frameBundleBudgetOpen $bundle))
+       (GateDecision Rejected InvalidCandidate)))
 
 ;; Constitutional modes are a monotonic tightening layer. They may reject an
 ;; otherwise feasible candidate, but they never admit a candidate rejected by
@@ -118,11 +135,11 @@
    (GateDecision Rejected BudgetExhausted))
 (= (contextPolicyGateFacts True True True True True)
    (GateDecision Admitted Feasible))
+
 ;; Boolean convenience form:
    ;;   `(candidateAdmitted $bundle respond)` -> `True` or `False`.
    ;; Use `feasibilityGate` instead when the rejection reason is needed.
 (= (candidateAdmitted $bundle $candidate)
-   
    (let (GateDecision $admission $reason) (feasibilityGate $bundle $candidate)
       (== $admission Admitted)))
 

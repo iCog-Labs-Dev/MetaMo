@@ -7,11 +7,6 @@
       ((ModeOperation $_ $inner) $inner)
       ($_ $operation))))
 
-(= (requestCandidateValid $candidate)
-   (tpContains (respond retrieve-memory search-knowledge execute-skill learn
-      self-improve background-work recall-goals invent-goal plan-goal
-      repair-failure defer verify-frame-state ask-clarification) $candidate))
-
 (= (requestBundleShapeValid $bundle)
    (case $bundle (
       ((FrameStateBundle (root (FrameStateRoot $_ $_ (mode $rootMode) $_ $_))

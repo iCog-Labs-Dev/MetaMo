@@ -48,6 +48,18 @@
 !(test (candidateRequiresFrame execute-skill) True)
 !(test (candidateRequiresFrame verify-frame-state) True)
 !(test (candidateRequiresFrame plan-goal) True)
+!(test (candidateRequiresFrame none) False)
+!(test (candidateRequiresFrame unknown-candidate) True)
+
+!(test (candidateRegistered respond) True)
+!(test (candidateRegistered none) True)
+!(test (candidateRegistered unknown-candidate) False)
+
+;; Unregistered candidates are rejected before the frame checks run.
+!(test (contextPolicyGate (policyTestBundle) unknown-candidate)
+      (GateDecision Rejected InvalidCandidate))
+!(test (feasibilityGate (policyTestBundle) unknown-candidate)
+      (GateDecision Rejected InvalidCandidate))
 
 !(test (contextPolicyGateFacts False False False False False)
       (GateDecision Admitted Feasible))

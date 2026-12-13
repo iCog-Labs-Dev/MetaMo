@@ -63,6 +63,14 @@
 !(test (pruneActionsForBundle (pruningBundle) ((pruningAction respond 0.1)))
    (CandidatePruning (admitted ((pruningAction respond 0.1))) (rejected ())))
 
+;; An unregistered candidate is pruned with a typed reason; valid work survives.
+!(test (pruneActionsForBundle (pruningBundle)
+   ((pruningAction unknown-candidate 1.0) (pruningAction respond 0.1)))
+   (CandidatePruning (admitted ((pruningAction respond 0.1)))
+      (rejected ((CandidateRejection unknown-candidate InvalidCandidate)))))
+!(test (pruningWinner ((pruningAction unknown-candidate 1.0)
+   (pruningAction respond 0.1))) respond)
+
 ;; Concrete generation preserves the valid response and exposes the host denial.
 (= (pruningReadOp $candidate)
    (PolicyOperation (candidate $candidate) (target "policy-frame")
