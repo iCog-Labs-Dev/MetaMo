@@ -109,7 +109,7 @@
       ;; typed; frameStateProjectRelation already compacts each display reason.
       ($relations (if (== $currentID ()) ()
                      (frameStateBoundRelations
-                        (cfv2-get-relation $currentID))))
+                        (cfv2-get-relations-with-evidence $currentID))))
       ($root (frameStateRootProjection))
       ($current (frameStateCurrentProjection))
       ($index (frameStateIndexProjection))

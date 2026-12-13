@@ -82,6 +82,20 @@ result as host-check evidence. Configuring it also routes a cycle with such a
 relation through verification first. It never merges, rewrites or switches
 frames.
 
+When the host check is Unresolved, the next capture prepares one fixed
+`ask-clarification` question naming both frames, for example
+`Is "Summarize A" the same task as "Summarize B"? Reply "relation: yes" or "relation: no".`
+It is asked at most once per evidence revision. Only an explicit `relation: yes`
+or `relation: no` reply records user evidence, and only for the relation and
+revision that was asked; any other reply is held. A model answer is never
+evidence.
+
+Recorded evidence is used in two places. MetaMo's bundle shows each relation's
+evidence status, so a verified relation stops gating the cycle. Core's frame
+composition (`cfv2-get-relation`) leaves out relations that verification
+refuted, whatever confidence the model gave them; the confidence is only a
+prior.
+
 The host supplies actual arguments, while the supported-handler catalog derives
 the default candidate, target, permissions, egress, and costs. An optional
 `candidate` selects only a supported catalog mapping (see clarification binding below); command

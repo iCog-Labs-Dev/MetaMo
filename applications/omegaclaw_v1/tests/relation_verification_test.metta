@@ -203,3 +203,45 @@
 !(change-state! &relation-question (RelationQuestion "same-a" "other" DuplicateOf 2 Asked))
 
 !(test (hostRecordRelationAnswer (HostInput Held InvalidInput)) (HostInput Held InvalidInput))
+
+;; ---------------------------------------------------------------------------
+;; Using the evidence
+;; ---------------------------------------------------------------------------
+
+!(change-state! &cfv2-relational-space
+    ((Relation (FrameID-1 "same-a") (FrameID-2 "other") (Class DuplicateOf)
+        (Reason "similar wording") (Confidence 0.95))
+     (Relation (FrameID-1 "same-a") (FrameID-2 "same-b") (Class DuplicateOf)
+        (Reason "same request") (Confidence 0.40))
+     (Relation (FrameID-1 "same-a") (FrameID-2 "parent") (Class ContinuationOf)
+        (Reason "follows on") (Confidence 0.60))))
+
+;; Frame composition leaves out the relation the user refuted, even though the
+;; model gave it the highest confidence.
+!(test (cfv2-get-relation "same-a")
+    ((Relation (FrameID-1 "same-a") (FrameID-2 "same-b") (Class DuplicateOf)
+        (Reason "same request") (Confidence 0.40))
+     (Relation (FrameID-1 "same-a") (FrameID-2 "parent") (Class ContinuationOf)
+        (Reason "follows on") (Confidence 0.60))))
+
+!(test (size-atom (cfv2-relations-of "same-a")) 3)
+
+;; MetaMo's projection carries the recorded evidence, including the refutation.
+!(test (cfv2-get-relations-with-evidence "same-a")
+    ((FrameRelation "same-a" "other" DuplicateOf "similar wording" 0.95 Refuted)
+     (FrameRelation "same-a" "same-b" DuplicateOf "same request" 0.40 Confirmed)
+     (FrameRelation "same-a" "parent" ContinuationOf "follows on" 0.60 Unverified)))
+
+!(test (map-atom (frameStateBoundRelations (cfv2-get-relations-with-evidence "same-a")) $relation
+          (index-atom (index-atom $relation 6) 1))
+    (Refuted Confirmed VerificationRequired))
+
+;; Only the unverified relation still needs verification.
+!(test (relationsNeedVerification (frameStateBoundRelations (cfv2-get-relations-with-evidence "same-a")))
+    True)
+
+!(test (cfv2-record-relation-evidence "same-a" "parent" ContinuationOf 0 Unresolved host-check ())
+    (RelationEvidenceRecorded "same-a" "parent" ContinuationOf Unresolved 1))
+
+!(test (relationsNeedVerification (frameStateBoundRelations (cfv2-get-relations-with-evidence "same-a")))
+    False)
