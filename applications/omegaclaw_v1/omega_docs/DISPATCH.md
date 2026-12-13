@@ -301,7 +301,7 @@ socket lock. Restarting the same endpoint changes the generation; retiring
 receiver threads cannot publish against or clear a newer connection. Old
 protocol callbacks cannot send through a replacement socket.
 
-`host_operations.irc_route_snapshot` applies irc destination metadata and binding's `destination_metadata`
+`host_routes.irc_route_snapshot` applies irc destination metadata and binding's `destination_metadata`
 normalization to that actual transport state. It returns bounded
 `(IrcRoute EGRESS GENERATION Ready|Unavailable)` data, or `IrcRouteUnavailable`
 for missing/incompatible/malformed transport state. It never starts or imports
@@ -604,7 +604,7 @@ send, replay, unchanged reads/responses, policy denials and routing changes.
 
 ### Response preparation
 
-`host_operations.prepare_response(provider, request, context, observations)` is a
+`host_preparation.prepare_response(provider, request, context, observations)` is a
 trusted Python host API. It calls the existing `lib_llm_ext.callProvider` interface
 to prepare text from successful read observations. It does not register commands,
 capture tickets, invoke a channel, consume feedback or complete a task. Startup
@@ -626,7 +626,7 @@ outcome = [
     "Success",
     ["DispatchResult", "Executed", "Feasible", "Observed file contents"],
 ]
-prepared = host_operations.prepare_response(
+prepared = host_preparation.prepare_response(
     "ASICloud", "Summarize the file", context, [outcome])
 ```
 

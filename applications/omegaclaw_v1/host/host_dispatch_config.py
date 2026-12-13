@@ -484,9 +484,9 @@ def provision_startup(expected_owner=None):
     if not _startup_checked:
         route = None
         if current.get('Channel') == 'irc' and _startup_config and _startup_config.get('destination'):
-            from host_operations import _irc_transport
+            from host_routes import irc_transport
             try:
-                route = _irc_transport().route_snapshot()
+                route = irc_transport().route_snapshot()
             except RuntimeError:
                 pass  # Report a fixed, credential-free diagnostic below.
         diagnostics = startup_channel_diagnostics(_startup_config, current.get('Channel'), route)

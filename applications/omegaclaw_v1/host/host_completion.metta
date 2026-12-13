@@ -211,7 +211,7 @@
         (
             ((LocalAccepted "local:stdout" Accepted) True)
             ((TransportSubmission $destination (TransportSubmission Submitted Complete $done $total))
-                (and (== (py-call (host_operations.supported_irc_destination $destination)) 1)
+                (and (== (py-call (host_routes.supported_irc_destination $destination)) 1)
                      (completeSubmissionCounts $done $total)))
             ($_ False)
         )

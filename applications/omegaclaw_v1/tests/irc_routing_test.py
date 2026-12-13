@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 APP = Path(__file__).resolve().parents[1]
 CORE = Path(os.environ.get('OMEGACLAW_CORE_TEST_ROOT', APP.parents[2] / 'repos/OmegaClaw-Core'))
 sys.path.insert(0, str(APP / 'host'))
-import host_operations
+import host_routes
 
 
 class IrcRoutingTests(unittest.TestCase):
@@ -36,7 +36,7 @@ class IrcRoutingTests(unittest.TestCase):
     def test_authoritative_normalized_route_and_reconnect_identity(self):
         first = self.connect()
         before = self.irc.route_snapshot()
-        self.assertEqual(host_operations.irc_route_snapshot(),
+        self.assertEqual(host_routes.irc_route_snapshot(),
                          f'(IrcRoute "irc:irc.example.org:6667:#room" {before["generation"]} Ready)')
         old_run = self.irc._run_id
         second = self.connect()
@@ -53,7 +53,7 @@ class IrcRoutingTests(unittest.TestCase):
     def test_start_stop_and_disconnect_publish_unavailability(self):
         sock = self.connect()
         self.irc.stop_irc()
-        self.assertIn('Unavailable)', host_operations.irc_route_snapshot())
+        self.assertIn('Unavailable)', host_routes.irc_route_snapshot())
         self.irc.send_message('no route')
         sock.sendall.assert_not_called()
         self.assertFalse(self.irc._mark_registered(sock, self.irc._run_id))
@@ -73,7 +73,7 @@ class IrcRoutingTests(unittest.TestCase):
             self.irc.stop_irc()
             stopped.set()
 
-        host_operations.acquire_irc_route()
+        host_routes.acquire_irc_route()
         worker = threading.Thread(target=stop)
         try:
             worker.start()
@@ -83,7 +83,7 @@ class IrcRoutingTests(unittest.TestCase):
             sock.sendall.assert_called_once_with(b'PRIVMSG #room :checked destination\r\n')
             self.assertFalse(stopped.is_set())
         finally:
-            host_operations.release_irc_route()
+            host_routes.release_irc_route()
             worker.join(2)
         self.assertFalse(worker.is_alive())
         self.assertTrue(stopped.is_set())
@@ -93,7 +93,7 @@ class IrcRoutingTests(unittest.TestCase):
         second = self.connect(server='other.example.org', port=6697, channel='other')
         self.irc._send('PRIVMSG #room :stale', first)
         second.sendall.assert_not_called()
-        self.assertIn('irc:other.example.org:6697:#other', host_operations.irc_route_snapshot())
+        self.assertIn('irc:other.example.org:6697:#other', host_routes.irc_route_snapshot())
 
     def test_receiver_registration_ingress_and_disconnect_use_owned_socket(self):
         self.irc._running = True
@@ -123,18 +123,18 @@ class IrcRoutingTests(unittest.TestCase):
 
     def test_missing_old_or_malformed_transport_is_not_ready(self):
         with patch.dict(sys.modules, {'irc': None}):
-            self.assertEqual(host_operations.irc_route_snapshot(), '(IrcRouteUnavailable)')
+            self.assertEqual(host_routes.irc_route_snapshot(), '(IrcRouteUnavailable)')
             with self.assertRaises(RuntimeError):
-                host_operations.acquire_irc_route()
+                host_routes.acquire_irc_route()
         with patch.dict(sys.modules, {'irc': object()}):
-            self.assertEqual(host_operations.irc_route_snapshot(), '(IrcRouteUnavailable)')
+            self.assertEqual(host_routes.irc_route_snapshot(), '(IrcRouteUnavailable)')
         self.connect()
         valid = self.irc.route_snapshot()
         for change in ({'server': 'host\r\nQUIT'}, {'recipient': '#one,#two'},
                        {'port': True}, {'generation': True}, {'connected': 'yes'}):
             with self.subTest(change=change), patch.object(self.irc, 'route_snapshot',
                                                           return_value=dict(valid, **change)):
-                self.assertEqual(host_operations.irc_route_snapshot(), '(IrcRouteUnavailable)')
+                self.assertEqual(host_routes.irc_route_snapshot(), '(IrcRouteUnavailable)')
 
 
 if __name__ == '__main__':

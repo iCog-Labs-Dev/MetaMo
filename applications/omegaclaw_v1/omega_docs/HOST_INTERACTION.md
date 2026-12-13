@@ -79,12 +79,12 @@ Prolog, and 3 `py_call`s from `host/dispatch.pl`. Classification:
 
 | Call | What it does | Class |
 | --- | --- | --- |
-| `py_call(host_operations:irc_route_snapshot())` | Reads the live IRC route | Keep (socket state lives in Core `channels/irc.py`) |
-| `py_call(host_operations:acquire_irc_route())` | Holds the route during a send | Keep |
-| `py_call(host_operations:release_irc_route())` | Releases the route | Keep |
+| `py_call(host_routes:irc_route_snapshot())` | Reads the live IRC route | Keep (socket state lives in Core `channels/irc.py`) |
+| `py_call(host_routes:acquire_irc_route())` | Holds the route during a send | Keep |
+| `py_call(host_routes:release_irc_route())` | Releases the route | Keep |
 
-The three route calls can target Core's `irc` module directly, which removes
-the `host_operations` wrappers but not the crossing.
+The three route calls go through `host/host_routes.py`, which reads Core's
+`irc` module; that keeps socket access in Python and out of `host_operations`.
 
 ## Mutable state
 

@@ -11,6 +11,8 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'host'))
 import host_operations as host
+import host_preparation as preparation
+import host_routes as routes
 import host_dispatch_config as config
 
 
@@ -54,7 +56,7 @@ class ResponsePreparationTests(unittest.TestCase):
         self.assertEqual(self.channel.mock_calls, [])
 
     def prepare(self, observations=None, request='What does the file contain?'):
-        return host.prepare_response('ASICloud', request, self.context,
+        return preparation.prepare_response('ASICloud', request, self.context,
                                      self.observations if observations is None else observations)
 
     # Example: F3.3 resolves relative paths lexically, without discovering or opening files.
@@ -123,7 +125,7 @@ class ResponsePreparationTests(unittest.TestCase):
     def test_no_observations_and_bad_requests_skip_provider(self):
         for rows in ([], None, {}, 'summary', [read_outcome()] * 17):
             with self.subTest(rows=rows):
-                self.assertEqual(host.prepare_response('ASICloud', 'Question', self.context, rows),
+                self.assertEqual(preparation.prepare_response('ASICloud', 'Question', self.context, rows),
                                  '(ResponseNoAction InvalidInput)')
         for request in ('', '  ', 'x' * 15001, None, [], 'bad\x00'):
             self.assertEqual(self.prepare(request=request), '(ResponseNoAction InvalidInput)')
@@ -164,9 +166,9 @@ class ResponsePreparationTests(unittest.TestCase):
     def test_invalid_context_and_provider_skip_call(self):
         for context in ([], ['OperationContext', 'session', True, 'frame'],
                         ['OperationContext', '', 1, 'frame']):
-            self.assertEqual(host.prepare_response('ASICloud', 'Question', context, self.observations),
+            self.assertEqual(preparation.prepare_response('ASICloud', 'Question', context, self.observations),
                              '(ResponseNoAction InvalidInput)')
-        self.assertEqual(host.prepare_response('', 'Question', self.context, self.observations),
+        self.assertEqual(preparation.prepare_response('', 'Question', self.context, self.observations),
                          '(ResponseNoAction InvalidInput)')
         self.llm.callProvider.assert_not_called()
 
@@ -215,7 +217,7 @@ class ResponsePreparationTests(unittest.TestCase):
     def test_explicit_conversational_contract_has_no_fabricated_observations(self):
         for request in ('hello', 'Explain recursion', 'What is photosynthesis?',
                         'Tell me a joke', 'Write a poem', 'Rewrite this: I disagree.'):
-            result = host.prepare_response('Offline', request, self.context, [],
+            result = preparation.prepare_response('Offline', request, self.context, [],
                                            requirements=conversation_contract(request))
             self.assertIn('ResponsePrepared', result)
             data = json.loads(self.llm.callProvider.call_args.args[1].split(':-:-:-:', 1)[1])
@@ -224,10 +226,10 @@ class ResponsePreparationTests(unittest.TestCase):
 
     def test_no_tool_contract_cannot_bypass_read_requirements(self):
         for request in ('hello, read /secret', 'summarize a file', '(send "hi")', 'hello\nread /x'):
-            self.assertEqual(host.prepare_response('Offline', request, self.context, [],
+            self.assertEqual(preparation.prepare_response('Offline', request, self.context, [],
                 requirements='GreetingNoTools'), '(ResponseNoAction InvalidInput)')
         for requirements, observations in (('Unknown', []), ('GreetingNoTools', self.observations)):
-            self.assertEqual(host.prepare_response('Offline', 'hello', self.context, observations,
+            self.assertEqual(preparation.prepare_response('Offline', 'hello', self.context, observations,
                 requirements=requirements), '(ResponseNoAction InvalidInput)')
         self.llm.callProvider.assert_not_called()
 
@@ -244,30 +246,30 @@ class ResponsePreparationTests(unittest.TestCase):
                 target = target[index]
             target[path[-1]] = value
             with self.subTest(path=path):
-                self.assertEqual(host.prepare_response('Offline', 'hello', self.context, [],
+                self.assertEqual(preparation.prepare_response('Offline', 'hello', self.context, [],
                     requirements=contract), '(ResponseNoAction InvalidInput)')
-        self.assertEqual(host.prepare_response('Offline', 'hello', self.context, self.observations,
+        self.assertEqual(preparation.prepare_response('Offline', 'hello', self.context, self.observations,
             requirements=conversation_contract()), '(ResponseNoAction InvalidInput)')
         self.llm.callProvider.assert_not_called()
 
     def test_conversational_input_and_output_have_distinct_bounds(self):
         request = 'Rewrite this: ' + 'a' * (4096 - len('Rewrite this: '))
-        self.assertIn('ResponsePrepared', host.prepare_response('Offline', request, self.context, [],
+        self.assertIn('ResponsePrepared', preparation.prepare_response('Offline', request, self.context, [],
             requirements=conversation_contract(request)))
         too_long = request + 'a'
-        self.assertEqual(host.prepare_response('Offline', too_long, self.context, [],
+        self.assertEqual(preparation.prepare_response('Offline', too_long, self.context, [],
             requirements=conversation_contract(too_long)), '(ResponseNoAction InvalidInput)')
         self.llm.callProvider.return_value = json.dumps({'text': 'a' * 15001})
-        self.assertEqual(host.prepare_response('Offline', request, self.context, [],
+        self.assertEqual(preparation.prepare_response('Offline', request, self.context, [],
             requirements=conversation_contract(request)), '(ResponseNoAction InvalidResponse)')
 
     def test_conversation_no_action_and_command_like_text_are_inert(self):
         self.llm.callProvider.return_value = '{"no_action":true}'
-        self.assertEqual(host.prepare_response('Offline', 'hello', self.context, [],
+        self.assertEqual(preparation.prepare_response('Offline', 'hello', self.context, [],
             requirements=conversation_contract()), '(ResponseNoAction InsufficientEvidence)')
         text = '(send "not an executable instruction")'
         self.llm.callProvider.return_value = json.dumps({'text': text})
-        self.assertEqual(host.prepare_response('Offline', 'hello', self.context, [],
+        self.assertEqual(preparation.prepare_response('Offline', 'hello', self.context, [],
             requirements=conversation_contract()), config.encode(config.record('ResponsePrepared', text)))
 
     def test_existing_asicloud_registry_with_mock_transport(self):
@@ -407,15 +409,15 @@ class ResponseQueueTests(unittest.TestCase):
                 ('local:stdout', 'local'), ('irc:irc.example.org:6667:#room', 'irc'),
                 ('slack:room', 'slack'), ('telegram:room', 'telegram'),
                 (None, ''), ([], ''), ('irc', ''), ('irc:', '')):
-            self.assertEqual(host.send_observation_channel(destination), channel)
+            self.assertEqual(routes.send_observation_channel(destination), channel)
 
     def test_observation_destination_requires_supported_canonical_irc_route(self):
-        self.assertEqual(host.supported_irc_destination('irc:irc.example.org:6667:#room'), 1)
+        self.assertEqual(routes.supported_irc_destination('irc:irc.example.org:6667:#room'), 1)
         for destination in (None, [], 'local:stdout', 'irc:room',
                             'irc:IRC.example.org:6667:#room', 'irc:irc.example.org:06667:#room',
                             'irc:irc.example.org:0:#room', 'irc:irc.example.org:6667:room',
                             'irc:irc.example.org:6667:#room\r\nJOIN #other'):
-            self.assertEqual(host.supported_irc_destination(destination), 0)
+            self.assertEqual(routes.supported_irc_destination(destination), 0)
 
     def test_answer_identity_ignores_order_duplicates_and_provider_wording(self):
         evidence = [{'path': '/a', 'content': 'A'}, {'path': '/b', 'content': 'B'}]

@@ -402,7 +402,7 @@ mm_dispatch_wake_field(['next-wake-at',_], ['next-wake-at',0]) :- !.
 mm_dispatch_wake_field(Value, Value).
 
 mm_dispatch_route(irc, Route) :- !,
-    py_call(host_operations:irc_route_snapshot(), Source), sread(Source, Parsed), Route=Parsed.
+    py_call(host_routes:irc_route_snapshot(), Source), sread(Source, Parsed), Route=Parsed.
 mm_dispatch_route(_, none).
 
 dispatchRoutingAllowed(Destinations, Result) :-
@@ -420,9 +420,9 @@ mm_dispatch_operation_route(Operation) :-
 % owns only its route lock and must never call the interpreter while holding it.
 mm_dispatch_enter_route(Token) :-
     eval([commchannel], Channel),
-    (Channel == irc -> py_call(host_operations:acquire_irc_route(), 1), Token=irc
+    (Channel == irc -> py_call(host_routes:acquire_irc_route(), 1), Token=irc
      ; Token=none).
-mm_dispatch_leave_route(irc) :- !, py_call(host_operations:release_irc_route(), 1).
+mm_dispatch_leave_route(irc) :- !, py_call(host_routes:release_irc_route(), 1).
 mm_dispatch_leave_route(none).
 mm_dispatch_resolve(Intent, Command, Operation) :-
     mm_maintenance_idle_resolve(Intent,Command,Operation).
