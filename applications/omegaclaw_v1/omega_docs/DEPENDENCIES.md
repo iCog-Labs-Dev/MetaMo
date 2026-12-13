@@ -75,7 +75,7 @@ Paths in this table are relative to their component checkout.
 | MetaMo | `scripts/run-tests.py` (modified) | Workspace selection, v1 routing, failure detection, timeout cleanup. |
 | MetaMo | `scripts/run-omegaclaw.py`, `scripts/petta-imports.pl` (untracked) | Canonical package roots, source-relative imports, one-time loading, auditing. |
 | MetaMo | `scripts/import-resolution-test.py` (untracked) | Eight import/launcher regressions. |
-| MetaMo | `test.sh` (modified) | Alternate test entry point routes v1 through the common launcher; not used for the focused suite below. |
+| MetaMo | `test.sh` (modified; retired 13 December 2026) | Alternate test entry point routes v1 through the common launcher; not used for the focused suite below. Use `scripts/run-tests.py`. |
 | Core | `src/loop.metta` (modified), `src/dispatch.metta`, `src/dispatch.pl` (untracked) | Session dispatch integration, revalidation, replay protection. The live loop itself is not exercised by this offline baseline. |
 | Core | `Autotests/dispatch/dispatch_test.pl` (untracked) | Standalone host dispatch regression source. |
 
@@ -179,7 +179,6 @@ git -C "$baseline_workspace/repos/petta_lib_chromadb" checkout --quiet --detach 
 for file in run-tests.py run-omegaclaw.py petta-imports.pl import-resolution-test.py; do
   cp "$baseline_source/MetaMo/scripts/$file" "$baseline_workspace/MetaMo/scripts/$file"
 done
-cp "$baseline_source/MetaMo/test.sh" "$baseline_workspace/MetaMo/test.sh"
 for file in loop.metta dispatch.metta dispatch.pl; do
   cp "$baseline_source/repos/OmegaClaw-Core/src/$file" "$baseline_workspace/repos/OmegaClaw-Core/src/$file"
 done
