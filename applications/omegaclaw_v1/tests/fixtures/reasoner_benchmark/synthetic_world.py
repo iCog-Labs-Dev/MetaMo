@@ -97,7 +97,7 @@ def provision(frame, initial):
         row[3][1] = host.record('candidate', host.Symbol(candidate))
     source = host.encode(host.record('HostDispatchConfig', scope(config['global'], 'Global', paths, initial),
                                     scope(config['frame'], host.record('FrameTarget', host.Symbol(frame)), paths, initial), rows))
-    return int(janus.query_once(host._INSTALL, {'Source': source, 'CompletionSource': host.completion_policy(config)})['truth'])
+    return int(janus.query_once('hostInstallConfig(Source, CompletionSource)', {'Source': source, 'CompletionSource': host.completion_policy(config)})['truth'])
 
 
 # Example: changing task bindings never replenishes an already consumed native account.

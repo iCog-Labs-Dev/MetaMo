@@ -42,7 +42,7 @@ The common path is:
 1. Trusted startup provisions exact command bindings and explicit global/frame
    `PolicyScope` records. Missing policy supplies no executable grants.
 2. `prepareTaskStateForMetaMo` finishes host bookkeeping and publishes one
-   bundle. `host_operations.capture` requires the current bundle to match,
+   bundle. `hostCaptureOperations` (in `host/host_preparation.pl`) requires the current bundle to match,
    resolves host bindings, checks send routing, and captures Core tickets before
    scoring.
 3. `pruneActionsForBundle` applies preliminary frame/budget-status and posture

@@ -29,7 +29,10 @@ Phases 1–7 run once per Core loop iteration; phase 0 runs once per process.
 ## Python/Prolog crossings
 
 Baseline: 35 `janus.query_once` calls carrying about 275 lines of embedded
-Prolog, and 3 `py_call`s from `host/dispatch.pl`. Classification:
+Prolog, and 3 `py_call`s from `host/dispatch.pl`. Current state: 22 Janus
+calls, each naming one predicate in a `host/*.pl` file, and no embedded Prolog
+in Python. The tables keep the baseline classification and record what changed.
+Classification:
 
 - **Keep**: the crossing needs Python (provider, socket, JSON, storage).
 - **Prolog**: move the embedded query into a named predicate in a `.pl` file.
@@ -42,18 +45,18 @@ Prolog, and 3 `py_call`s from `host/dispatch.pl`. Classification:
 
 | Function | Janus calls | What it does | Class |
 | --- | --- | --- | --- |
-| `capture` | 1 | Resolves bindings and captures tickets under the dispatch mutex | Prolog |
+| `capture` | 1 | Resolves bindings and captures tickets under the dispatch mutex | Done: `hostCaptureOperations` in `host/host_preparation.pl`, called from MeTTa |
 | `admit_read_plan` | 1 | Checks a read plan against the live catalog | Done: `host/host_continuation.pl` |
 | `admit_correction` | 1 | Re-admits a recorded correction | Done: `host/host_continuation.pl` |
 | `resume_continuation` | 1 | Resumes an admitted correction | Done: `host/host_continuation.pl` |
 | `begin_continuation` | 1 | Starts a continuation in the session | Done: `host/host_continuation.pl` |
 | `install_admitted_continuation` | 1 | Installs an admitted plan for its context | Done: `host/host_continuation.pl` |
 | `observe_pending_invocation` | 1 | Ingests Core's retained uncertain result | Done: `host/host_continuation.pl` |
-| `_retain_read_requirement` | 1 | Records `Files` in the requirements state | Prolog |
-| `_publish_requirements` | 1 | Publishes a classification after a provider call | Provider |
-| `queue_response_preparation` | 3 | Queues a reply request with its owner | Prolog (Python keeps argument validation) |
-| `_read_plan_context`, `prepare_automatic_read_plan` | 2 | Extracts a read plan with a provider and installs it | Provider |
-| `_queue_continuation_response`, `_queue_automatic_response` | 2 | Queues reply preparation | Provider |
+| `_retain_read_requirement` | 1 | Records `Files` in the requirements state | Done: `hostRetainReadRequirement` |
+| `_publish_requirements` | 1 | Publishes a classification after a provider call | Provider (publication is now `hostPublishRequirements`) |
+| `queue_response_preparation` | 3 | Queues a reply request with its owner | Done: `hostRequirementsView` and existing named predicates; Python keeps argument validation |
+| `_read_plan_context`, `prepare_automatic_read_plan` | 2 | Extracts a read plan with a provider and installs it | Provider (view is now `hostReadPlanView`) |
+| `_queue_continuation_response`, `_queue_automatic_response` | 2 | Queues reply preparation | Provider (view is now `hostAutomaticResponseView`) |
 | `_prepare_requirement_clarification` | 3 | Prepares a clarification question | Provider |
 | `_prepare_pending_response` | 2 | Prepares a reply and publishes it | Provider |
 
@@ -61,10 +64,10 @@ Prolog, and 3 `py_call`s from `host/dispatch.pl`. Classification:
 
 | Function | Janus calls | What it does | Class |
 | --- | --- | --- | --- |
-| `provision_startup`, `provision`, `provision_idle`, `clear_task_policy` | 7 | Installs parsed configuration into the Prolog catalog | Prolog (Python keeps JSON parsing) |
+| `provision_startup`, `provision`, `provision_idle`, `clear_task_policy` | 7 | Installs parsed configuration into the Prolog catalog | Done: `host/host_provisioning.pl`; Python keeps JSON parsing |
 | `complete_host_frame` | 1 | Completes the frame of a finished commitment | Done: `completeHostFrame` in `host/dispatch.pl` |
 | `admit_startup_commitment` | 1 | Opens a commitment for an admitted frame | Done: `admitHostCommitment` in `host/dispatch.pl` |
-| `provision_admitted_task` | 1 | Installs task policies for the open commitment | MeTTa |
+| `provision_admitted_task` | 1 | Installs task policies for the open commitment | Done: `hostTaskOwnerState`; stays in Python because it drives the Python-held configuration |
 
 ### `host/host_ingress.py`
 

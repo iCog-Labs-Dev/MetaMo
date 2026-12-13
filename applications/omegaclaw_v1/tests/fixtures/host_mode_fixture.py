@@ -75,7 +75,7 @@ def provision_variant(frame, variant, operations=None, budgets=None):
         'HostDispatchConfig', host.scope(config['global'], host.Symbol('Global')),
         host.scope(config['frame'], host.record('FrameTarget', frame)),
         [] if variant == 'empty' else rows))
-    return int(janus.query_once(host._INSTALL, {'Source': source, 'CompletionSource': host.completion_policy(config)}).get('truth', False))
+    return int(janus.query_once('hostInstallConfig(Source, CompletionSource)', {'Source': source, 'CompletionSource': host.completion_policy(config)}).get('truth', False))
 
 
 def revoke_failure_handler():

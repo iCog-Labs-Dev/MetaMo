@@ -18,36 +18,10 @@ _requirements_attempt = None
 _read_plan_attempt = None
 
 
-# Read native identity as data; swrite preserves symbol/string distinctions.
-_PREPARATION_CONTEXT = r"""
-mm_response_context(Context,_Owner),
-_Owner=[_Session,_Frame,_Commitment,_Task,_Input,_ResponseInput,_TransportInput], swrite(_Owner,Owner)
-"""
-
-# Follow-ups retain the same commitment's work; replacements have a different owner.
-_REQUIREMENTS_CONTEXT = r"""
-eval(['get-state','&host-task-requirements'], Prior),
-eval(['get-state','&host-continuation'], Continuation),
-(Prior=['HostTaskRequirements',[_Session,_Frame,_Commitment|_],_,['RequiredWork',Inherited],_,_]
- -> true ; Inherited=[]),
-(_Commitment=['CommitmentSnapshot',_Id,_Frame,_Revision,'Open',_],
- Continuation=['HostContinuation',_Session,_Id,_Frame,_Revision|_]
- -> sort(['Files'|Inherited],RequiredWork) ; RequiredWork=Inherited),
-(Prior=['HostTaskRequirements',_Owner,Continuation,['RequiredWork',RequiredWork],_,_]
- -> Cached=true ; Cached=false)
-"""
-
-
 # Example: successful read queuing preserves Files for later no-tool checks.
 def _retain_read_requirement(owner):
     import janus
-    result = janus.query_once('with_mutex(omegaclaw_dispatch, (' + _PREPARATION_CONTEXT + ',' +
-        _REQUIREMENTS_CONTEXT + r''', sread(ExpectedOwner, _Expected), _Owner == _Expected,
-        sort(['Files'|RequiredWork], _Work),
-        _Value=['HostTaskRequirements',_Owner,Continuation,['RequiredWork',_Work],
-                ['RequirementAssessment','RequiresTools','HostReadRequirement'],['AssessedRequest',""]],
-        oc_dispatch_mutate(eval(['change-state!','&host-task-requirements',[quote,_Value]],_))
-    ))''', {'ExpectedOwner': owner})
+    result = janus.query_once('hostRetainReadRequirement(ExpectedOwner)', {'ExpectedOwner': owner})
     return result.get('truth', False)
 
 
@@ -56,20 +30,13 @@ def _publish_requirements(current, result, request):
     import janus
     from host_records import encode, record, Symbol
     assessment = record('RequirementAssessment', Symbol(result['status']), Symbol(result['reason']))
-    response = janus.query_once('with_mutex(omegaclaw_dispatch, (' + _PREPARATION_CONTEXT + ',' +
-        _REQUIREMENTS_CONTEXT + r''', sread(ExpectedOwner, _Expected), _Owner == _Expected,
-        oc_dispatch_epoch(Epoch), mm_dispatch_snapshot(_Snapshot),
-        term_string(_ExpectedSnapshot, Snapshot), _Snapshot == _ExpectedSnapshot,
-        sread(PriorSource, _ExpectedPrior), Prior == _ExpectedPrior,
-        sread(ContinuationSource, _ExpectedContinuation), Continuation == _ExpectedContinuation,
-        sread(WorkSource, _Work), sread(AssessmentSource, _Assessment),
-        sread(RequestSource, _Request),
-        _Value=['HostTaskRequirements',_Owner,Continuation,['RequiredWork',_Work],_Assessment,['AssessedRequest',_Request]],
-        oc_dispatch_mutate(eval(['change-state!','&host-task-requirements',[quote,_Value]],_))
-    ))''', dict(ExpectedOwner=current['Owner'], Epoch=current['Epoch'], Snapshot=current['Snapshot'],
-                PriorSource=current['PriorSource'], ContinuationSource=current['ContinuationSource'],
-                WorkSource=encode([Symbol(item) for item in result['required_work']]),
-                AssessmentSource=encode(assessment), RequestSource=encode(request)))
+    response = janus.query_once(
+        'hostPublishRequirements(ExpectedOwner, Epoch, Snapshot, PriorSource, '
+        'ContinuationSource, WorkSource, AssessmentSource, RequestSource)',
+        dict(ExpectedOwner=current['Owner'], Epoch=current['Epoch'], Snapshot=current['Snapshot'],
+             PriorSource=current['PriorSource'], ContinuationSource=current['ContinuationSource'],
+             WorkSource=encode([Symbol(item) for item in result['required_work']]),
+             AssessmentSource=encode(assessment), RequestSource=encode(request)))
     return response.get('truth', False)
 
 
@@ -117,8 +84,8 @@ def queue_response_preparation(provider, request, observations, destination, req
          else validate_send_text(request))
         destination_metadata(destination)
         import janus
-        current = janus.query_once('with_mutex(omegaclaw_dispatch, (' + _PREPARATION_CONTEXT + ',' +
-                                   _REQUIREMENTS_CONTEXT + '))')
+        current = janus.query_once(
+            'hostRequirementsView(Context, Owner, Prior, Continuation, RequiredWork, Cached)')
         if not current.get('truth', False):
             return '(ResponseNoAction MissingSession)'
         if expected_owner is not None and current['Owner'] != expected_owner:
@@ -167,12 +134,9 @@ def queue_response_preparation(provider, request, observations, destination, req
 # Example: capture ownership and requirements at the cleared host cycle boundary.
 def _read_plan_context():
     import janus
-    return janus.query_once('with_mutex(omegaclaw_dispatch, (' + _PREPARATION_CONTEXT + ',' +
-        _REQUIREMENTS_CONTEXT + r""",
-        mm_read_plan_context(_Owner,Context,Request,Snapshot,Epoch),
-        eval([provider],Provider), eval([constitutionalMode],Mode), swrite(Context,ContextSource),
-        swrite(Prior,PriorSource), swrite(Continuation,ContinuationSource)
-    ))""")
+    return janus.query_once(
+        'hostReadPlanView(Context, Owner, Prior, Continuation, RequiredWork, Cached, Request, '
+        'Snapshot, Epoch, Provider, Mode, ContextSource, PriorSource, ContinuationSource)')
 
 
 # Example: one admitted two-file request reaches installation without a second user message.
@@ -235,17 +199,9 @@ def _queue_automatic_response():
         return
     if _queue_continuation_response(destination):
         return
-    current = janus.query_once('with_mutex(omegaclaw_dispatch, (' + _PREPARATION_CONTEXT + ',' +
-        _REQUIREMENTS_CONTEXT + r""",
-        mm_dispatch_task_owner(_Commitment), mm_dispatch_owner(_Commitment),
-        \+ mm_dispatch_busy,
-        _ResponseInput=['HostResponseInput',_Frame,Kind,Message],
-        memberchk(Kind,['NewTask','Replace','FollowUp']),
-        _Commitment=['CommitmentSnapshot',_,_,_,'Open',Summary],
-        eval([provider], Provider),
-        oc_dispatch_epoch(Epoch), mm_dispatch_snapshot(_Snapshot), term_string(_Snapshot, Snapshot),
-        swrite(Prior, PriorSource), swrite(Continuation, ContinuationSource)
-    ))""")
+    current = janus.query_once(
+        'hostAutomaticResponseView(Context, Owner, Prior, Continuation, RequiredWork, Cached, '
+        'Kind, Message, Summary, Provider, Epoch, Snapshot, PriorSource, ContinuationSource)')
     if not current.get('truth', False):
         return
     request = current['Message']
@@ -358,38 +314,12 @@ def resolve_read_reference(reference):
         return '""'
 
 
-def capture():
-    import janus
+# Example: run queued provider work before MeTTa captures operations under the lock.
+def prepare_pending_operations():
+    """Queue and prepare replies outside the dispatch lock; publication rechecks state."""
     _queue_automatic_response()
     _prepare_pending_response()
-    result = janus.query_once("""
-with_mutex(omegaclaw_dispatch, (
-    eval(['get-state','&active-frame-bundle'], _Bundle),
-    (oc_dispatch_hooks(mm_dispatch_snapshot, mm_dispatch_resolve,
-                       mm_dispatch_gate, mm_dispatch_execute),
-     eval([frameStateForMetaMo], _Current), _Current == _Bundle,
-     \+ mm_dispatch_busy(['read-file',_]),
-     mm_dispatch_live_policies(_Global, _Frame, _Accounting)
-     -> findall([_Candidate,_Command,_Operation],
-          mm_dispatch_resolve(
-            ['AdmissionRequest','propose-candidate','current-frame',_Candidate],
-            _Command, _Operation), _Bindings),
-        length(_Bindings, _Count),
-        (_Count =< 128
-         -> findall(['HostOperation',_Candidate,_Command,_Operation,_Global,_Frame,_Ticket],
-              (member([_Candidate,_Command,_Operation], _Bindings),
-               mm_dispatch_operation_route(_Operation),
-               coreDispatchCapture(
-                 ['AdmissionRequest','propose-candidate','current-frame',_Candidate], _Ticket)),
-              _Rows)
-         ; _Rows=[])
-     ; _Rows=[]),
-    swrite(_Rows, Text)
-))
-""")
-    if not result.get("truth", False):
-        return "()"
-    return result["Text"]
+    return 1
 
 
 def incompatible_core():

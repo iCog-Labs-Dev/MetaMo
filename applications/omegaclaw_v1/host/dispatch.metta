@@ -10,6 +10,14 @@
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/host/host_maintenance.pl)
    (hostMaintenanceStatuses hostMaintenanceRun))
+;; Locked preparation views and operation capture; Python calls the views by name.
+!(import_prolog_functions_from_file
+   (library MetaMo applications/omegaclaw_v1/host/host_preparation.pl)
+   (hostCaptureOperations))
+;; Locked configuration installation. Python calls these predicates by name;
+;; none is exported to MeTTa.
+!(import_prolog_functions_from_file
+   (library MetaMo applications/omegaclaw_v1/host/host_provisioning.pl) ())
 
 ;; Core holds its dispatch mutex and the IRC route guard from the final snapshot
 ;; through handler invocation. Check actual transport routing, not just config.
@@ -121,9 +129,14 @@
             ($_ (let (GateDecision $_ $reason) (car-atom $rejected)
                (ContinuationRejected $reason))))))))))
 
+;; Example: provider work runs first, outside the lock; capture then reads the
+;; published bundle and captures tickets under the dispatch mutex.
 (= (captureHostOperations $bundle)
    (if (== $bundle (activeFrameBundle))
-       (sread (py-call (host_operations.capture))) ()))
+       (progn
+          (py-call (host_operations.prepare_pending_operations))
+          (hostCaptureOperations))
+       ()))
 !(change-state! &operation-provider captureHostOperations)
 ;; Core loop hooks retain the pre-scoring ticket and exact selected arguments.
 !(if (== (eval (configureCoreLoopDispatch selectedHostTicket dispatchSelectedHostCommand)) True)

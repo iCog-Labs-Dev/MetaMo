@@ -705,7 +705,7 @@ or grant policy. One pending request is supported; a new explicit queue replaces
 the previous input. Invalid input clears pending preparation.
 
 On the next normal `captureCandidateOperations` call, before admission and
-scoring, the existing `host_operations.capture` consumes that request once:
+scoring, `host_operations.prepare_pending_operations` consumes that request once:
 
 1. Under Core's existing mutex, clear any previous prepared command and verify
    ownership and the published bundle. Capture current context, snapshot and epoch.
@@ -713,8 +713,8 @@ scoring, the existing `host_operations.capture` consumes that request once:
 3. Reacquire the mutex. If owner, context, snapshot or epoch changed during the
    call, discard the result. Otherwise publish one `PreparedHostOperation` using
    the fixed send catalog's requirements and Core's exact native frame identity.
-4. Enumerate it together with existing configured bindings and capture ordinary
-   Core tickets. The concrete gate, scheduler and scorer operate on the usual
+4. MeTTa then calls `hostCaptureOperations`, which enumerates it together with
+   existing configured bindings and captures ordinary Core tickets. The concrete gate, scheduler and scorer operate on the usual
    `HostOperation` rows. Existing selection retains the winning command and its
    original pre-scoring ticket through Core's loop hooks.
 

@@ -222,15 +222,13 @@ def build_idle_config(value, session):
 def provision_idle():
     import janus
     if _startup_config is None or "idle_maintenance" not in _startup_config:
-        return int(janus.query_once("with_mutex(omegaclaw_dispatch, mm_maintenance_revoke_idle)").get("truth", False))
-    current = janus.query_once('''with_mutex(omegaclaw_dispatch, (
-        mm_maintenance_idle_owner(_Owner), _Owner=['SessionMaintenanceOwner',Session,_], swrite(_Owner,Owner)))''')
+        return int(janus.query_once('hostRevokeIdleMaintenance').get('truth', False))
+    current = janus.query_once('hostIdleOwner(Session, Owner)')
     if not current.get('truth', False):
         return 1  # A task or new input makes the idle scope inapplicable.
     source = build_idle_config(_startup_config, current['Session'])
-    installed = janus.query_once('''with_mutex(omegaclaw_dispatch, (
-        sread(OwnerSource,_Expected), mm_maintenance_idle_owner(_Current), _Expected == _Current,
-        mm_maintenance_install_idle(Source)))''', {'OwnerSource': current['Owner'], 'Source': source})
+    installed = janus.query_once('hostInstallIdle(OwnerSource, Source)',
+                                 {'OwnerSource': current['Owner'], 'Source': source})
     if not installed.get('truth', False):
         raise ConfigError('idle maintenance configuration rejected')
     return 1
@@ -265,29 +263,6 @@ def read_config(path):
     return json.loads(data, object_pairs_hook=unique_object)
 
 
-# Constant bridge to existing host APIs, not generated executable model code.
-# Native parsing ensures command strings match Core's parsed command arguments.
-# Validate every record before one atomic replacement under the dispatch lock.
-_INSTALL = """
-sread(Source, _Parsed), _Parsed = ['HostDispatchConfig', _Global, _Frame, _Bindings],
-oc_dispatch_hooks(mm_dispatch_snapshot, mm_dispatch_resolve, mm_dispatch_gate, mm_dispatch_execute),
-_Frame = ['PolicyScope', [target, _Target]|_],
-eval([tpScopeValid, [quote, _Global], 'Global'], true),
-eval([tpScopeValid, [quote, _Frame], [quote, _Target]], true),
-forall(member(['HostCommandBinding', _Command, _Request, _Operation], _Bindings),
-       (ground(_Command-_Request-_Operation), eval([tpOperationValid, [quote, _Operation]], true))),
-oc_dispatch_mutate(transaction((
-    mm_dispatch_set_policies(_Global, _Frame),
-    mm_completion_install(CompletionSource),
-    retractall(mm_dispatch_binding(_, _, _)),
-    forall(member(['HostCommandBinding', _Command, _Request, _Operation], _Bindings),
-           mm_dispatch_register(_Command, _Request, _Operation)),
-    retractall(mm_dispatch_owner(_)),
-    (var(_InstallOwner) -> true ; assertz(mm_dispatch_owner(_InstallOwner)))
-)))
-"""
-
-
 def provision(path):
     """Replace this session's policies/bindings; raise on any setup failure.
 
@@ -297,7 +272,8 @@ def provision(path):
     config = read_config(path)
     source = build_config(config)
     import janus
-    result = janus.query_once(_INSTALL, {"Source": source, "CompletionSource": completion_policy(config)})
+    result = janus.query_once('hostInstallConfig(Source, CompletionSource)',
+                              {'Source': source, 'CompletionSource': completion_policy(config)})
     if not result.get("truth", False):
         raise ConfigError("host configuration rejected; load composition and initialize dispatch first")
     return encode(record("HostDispatchConfigured", config["frame_id"], len(config["commands"])))
@@ -375,14 +351,7 @@ def configure_startup(path=None):
 def provision_admitted_task():
     """Install only for an admitted open owner, rechecked atomically at installation."""
     import janus
-    current = janus.query_once('''with_mutex(omegaclaw_dispatch, (
-        (mm_dispatch_busy -> State='OutstandingInvocation', Source=''
-         ; mm_dispatch_task_owner(_Owner)
-         -> swrite(_Owner, Source),
-            (mm_dispatch_owner(_Prior), _Prior == _Owner
-             -> State='Retained'
-             ; State='Ready')
-         ; State='NoAdmittedCommitment', Source='')))''')
+    current = janus.query_once('hostTaskOwnerState(State, Source)')
     if not current.get('truth', False):
         raise ConfigError('task provisioning ownership check failed')
     if current['State'] == 'Retained' and not _startup_installed:
@@ -406,12 +375,7 @@ def provision_admitted_task():
 # Example: removing automatic task configuration revokes its old bindings.
 def clear_task_policy():
     import janus
-    result = janus.query_once('''with_mutex(omegaclaw_dispatch, (
-        \\+ mm_dispatch_busy,
-        (mm_dispatch_owner(_)
-         -> oc_dispatch_mutate((retractall(mm_dispatch_binding(_,_,_)),
-              retractall(mm_dispatch_owner(_)), mm_dispatch_set_policies([],[])))
-         ; true)))''')
+    result = janus.query_once('hostClearTaskPolicy')
     if not result.get('truth', False):
         raise ConfigError('task policy revocation failed')
 
@@ -424,12 +388,7 @@ def provision_startup(expected_owner=None):
     global _startup_installed, _startup_checked
     if (expected_owner is None and _startup_installed) or (_startup_config is None and _startup_checked):
         return 1
-    current = janus.query_once('''
-        with_mutex(omegaclaw_dispatch,
-          (eval(['cfv2-root-current-frame-id'], Frame),
-           eval([commchannel], Channel),
-           (atom(Frame) -> Symbolic=1 ; Symbolic=0)))
-    ''')
+    current = janus.query_once('hostStartupFrame(Frame, Channel, Symbolic)')
     frame = current.get('Frame')
     if frame == []:
         return 1  # No active frame yet; missing bindings keep admission closed.
@@ -460,21 +419,10 @@ def provision_startup(expected_owner=None):
     config = copy.deepcopy(_startup_config)
     config['frame_id'] = frame
     source = build_config(config)
-    # Guard the native target and installation with the same host mutex. Reuse
-    # the existing atomic installer; do not rename or rewrite the Core frame.
-    owner_guard = '''sread(OwnerSource, _InstallOwner),
-        mm_dispatch_task_owner(_ActualOwner), _ActualOwner == _InstallOwner,
-        \\+ mm_dispatch_busy,
-    ''' if expected_owner is not None else ''
-    query = '''with_mutex(omegaclaw_dispatch, (
-        sread(Source, _StartupParsed),
-        _StartupParsed = ['HostDispatchConfig', _,
-                      ['PolicyScope', [target, ['FrameTarget', Expected]]|_], _],
-        eval(['cfv2-root-current-frame-id'], Actual), Actual == Expected,
-    ''' + owner_guard + _INSTALL + '))'
-    inputs = {'Source': source, 'CompletionSource': completion_policy(config)}
-    if expected_owner is not None:
-        inputs['OwnerSource'] = expected_owner
+    # The predicate guards the native target, owner and installation with one lock.
+    inputs = {'Source': source, 'CompletionSource': completion_policy(config),
+              'OwnerSource': expected_owner or ''}
+    query = 'hostInstallStartupConfig(Source, CompletionSource, OwnerSource)'
     if not janus.query_once(query, inputs).get('truth', False):
         raise ConfigError('startup policy installation failed or active frame changed')
     _startup_installed = True
