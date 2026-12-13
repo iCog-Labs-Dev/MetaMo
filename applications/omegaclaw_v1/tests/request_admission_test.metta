@@ -155,23 +155,40 @@
 !(test (requestBundleShapeValid (requestBundle "f" Unknown Fast)) False)
 
 ;; Each published record has exactly its tagged fields, once each, in order.
+;; A bundle assembled from the given records.
+;; Example: (taggedBundle (validRoot) (validCurrent) (validIndex) (validRuntime))
 (= (taggedBundle $root $current $index $runtime)
     (FrameStateBundle (root $root) (current $current) (index $index)
-        (relations ()) (runtime $runtime)))
+        (relations ()) (runtime $runtime))
+)
 
+;; A well-formed root record.
+;; Example: (validRoot)
 (= (validRoot)
     (FrameStateRoot (id root) (current-frame-id "f") (mode Fast)
-        (global-budget ()) (global-constraints ())))
+        (global-budget ()) (global-constraints ()))
+)
 
+;; A well-formed current-frame record.
+;; Example: (validCurrent)
 (= (validCurrent)
     (FrameStateCurrent (id "f") (parent ()) (source UserDirective) (status Active)
         (frame-mode Fast) (priority 0.5) (goal-summary "") (history-summary "")
         (deliverable-summary "") (results-summary "") (budget ()) (constraints ())
-        (certified-method "")))
+        (certified-method ""))
+)
 
-(= (validIndex) (FrameStateIndex (active ()) (completed ())))
+;; A well-formed, empty index record.
+;; Example: (validIndex)
+(= (validIndex)
+    (FrameStateIndex (active ()) (completed ()))
+)
 
-(= (validRuntime) (FrameStateRuntime (new-message False) (error "")))
+;; A well-formed runtime record with two optional fields.
+;; Example: (validRuntime)
+(= (validRuntime)
+    (FrameStateRuntime (new-message False) (error ""))
+)
 
 !(test (requestBundleShapeValid (taggedBundle (validRoot) (validCurrent) (validIndex) (validRuntime))) True)
 

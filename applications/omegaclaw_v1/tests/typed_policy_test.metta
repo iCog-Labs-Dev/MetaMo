@@ -71,12 +71,21 @@
 !(test (tpList ids "not a list") False)
 
 ;; A policy set holds at most 64 rules; other collections keep the 128 cap.
+;; A list holding the entry the given number of times.
+;; Example: (repeatEntry (DenySkill "shell") 2) -> ((DenySkill "shell") (DenySkill "shell"))
 (= (repeatEntry $entry $count)
-   (if (<= $count 0) () (cons-atom $entry (repeatEntry $entry (- $count 1)))))
+    (if (<= $count 0)
+        ()
+        (cons-atom $entry (repeatEntry $entry (- $count 1)))
+    )
+)
 
 !(test (tpListCapacity constraints) 64)
+
 !(test (tpListCapacity ids) 128)
+
 !(test (tpList constraints (repeatEntry (DenySkill "shell") 64)) True)
+
 !(test (tpList constraints (repeatEntry (DenySkill "shell") 65)) False)
 
 ;; Native Core symbols remain distinct from text IDs; only frame targets gain

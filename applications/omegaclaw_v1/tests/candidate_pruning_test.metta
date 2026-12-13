@@ -68,6 +68,7 @@
    ((pruningAction unknown-candidate 1.0) (pruningAction respond 0.1)))
    (CandidatePruning (admitted ((pruningAction respond 0.1)))
       (rejected ((CandidateRejection unknown-candidate InvalidCandidate)))))
+
 !(test (pruningWinner ((pruningAction unknown-candidate 1.0)
    (pruningAction respond 0.1))) respond)
 

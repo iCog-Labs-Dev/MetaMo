@@ -11,7 +11,8 @@
 ;; Abandoned and Superseded are commitment events, not frame statuses.
 ;; Example: (requestFrameStatusValid Suspended) -> True
 (= (requestFrameStatusValid $status)
-   (tpContains (Active Focused Suspended Blocked Completed Failed Archived) $status))
+    (tpContains (Active Focused Suspended Blocked Completed Failed Archived) $status)
+)
 
 ;; Marks a runtime field that is not a (tag value) pair.
 (: FieldTagType Type)
