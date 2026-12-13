@@ -6,7 +6,7 @@
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/host/dispatch.pl)
    (initMetaMoDispatch dispatchRoutingAllowed dispatchNativePolicyGate
-    completeHostConversation hostReadPlanRequired))
+    completeHostConversation hostReadPlanRequired completeHostFrame admitHostCommitment))
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/host/host_maintenance.pl)
    (hostMaintenanceStatuses hostMaintenanceRun))
@@ -31,31 +31,11 @@
 
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/host_operations.py))
 
-;; Example: publish a retained uncertain invocation even if its original callback was lost.
-;; This reads Core's ledger, never infers an outcome from time or model text.
-(= (observeHostUncertainty)
-   (sread (py-call (host_operations.observe_pending_invocation))))
-
 ;; Example: the ordinary cycle prepares a read plan before publishing its selection snapshot.
 (= (prepareAutomaticReadPlan)
    (progn
       (py-call (host_operations.prepare_automatic_read_plan))
       (hostRefreshContinuation)))
-
-;; Example: (hostAdmitContinuation "plan" proposed-steps) checks the live host catalog.
-;; Resolved steps remain data until hostInstallAdmittedContinuation installs them.
-(= (hostAdmitContinuation $id $steps)
-   (sread (py-call (host_operations.admit_read_plan $id (repr $steps)))))
-
-;; Example: validate the exact recorded correction without resuming its held read.
-;; Ownership comparison and current catalog/policy admission share Core's mutex.
-(= (hostAdmitCorrection $correction)
-   (sread (py-call (host_operations.admit_correction (repr $correction)))))
-
-;; Example: resume F4.4's admitted correction at a cleared host selection slot.
-;; Revalidation, state replacement and decision invalidation share Core's mutex.
-(= (hostResumeContinuation $admission)
-   (sread (py-call (host_operations.resume_continuation (repr $admission)))))
 
 ;; Example: revocation after F4.4 admission cannot make the corrected read Ready.
 ;; Called only by the locked host bridge; a changed resolved command is rejected.
@@ -101,12 +81,6 @@
           (case $admission (
              ((ContinuationCorrectionAdmitted $_ $_) (hostResumeContinuation $admission))
              ($_ $admission))))))))
-
-;; Example: install F3.3's result only for the context/commitment that requested it.
-;; Admission is rechecked under the same lock as F3.4 installation and invalidation.
-(= (hostInstallAdmittedContinuation $context $commitment $admission)
-   (sread (py-call (host_operations.install_admitted_continuation
-      (repr $context) (repr $commitment) (repr $admission)))))
 
 ;; Example: relative file references become cwd-relative absolute command arguments.
 (= (continuationResolveRead $step)

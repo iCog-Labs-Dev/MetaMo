@@ -3,6 +3,15 @@ import json
 import os
 from pathlib import Path
 
+
+# Route trusted text through the MeTTa ingress entry point, as the host does.
+def _ingest(text):
+    import janus
+    result = janus.query_once('eval([hostIngestText, Text], _Result), swrite(_Result, Source)',
+                              {'Text': text})
+    return result['Source']
+
+
 _calls = 0
 _messages = iter(())
 _scenario = 'answer'
@@ -74,11 +83,9 @@ def provider(name, prompt, max_tokens, *args):
         assert provenance['Transport'] == ['HostTransportInput', provenance['Session'],
             provenance['Frame'], ['TransportInput', 'irc', 'Nahom', 'Nahom: hello'], 'hello']
         if _scenario == 'followup':
-            import host_ingress
-            assert 'FollowUp' in host_ingress.ingest('follow-up: read /secret')
+            assert 'FollowUp' in _ingest('follow-up: read /secret')
         if _scenario == 'replacement':
-            import host_ingress
-            assert 'Replaced' in host_ingress.ingest('replace: read /secret')
+            assert 'Replaced' in _ingest('replace: read /secret')
         if _scenario == 'session':
             assert janus.query_once('eval([initOperationSession], _)')['truth']
         if _scenario == 'no_action':
@@ -92,10 +99,9 @@ def provider(name, prompt, max_tokens, *args):
 # Example: mutate current ownership after selection but before final dispatch checks.
 def before_dispatch():
     global _before_calls
-    import host_ingress
     _before_calls += 1
     assert _scenario == 'before_dispatch' and _before_calls == 1
-    assert 'FollowUp' in host_ingress.ingest('follow-up: read /secret')
+    assert 'FollowUp' in _ingest('follow-up: read /secret')
     return 1
 
 

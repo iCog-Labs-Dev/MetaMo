@@ -1,3 +1,12 @@
+;; Locked continuation entry points; MeTTa calls them directly, not through
+;; Python. Import them before any caller is compiled: a call to a function that
+;; is not yet defined compiles as data, and wrapping data-carrying calls in eval
+;; would evaluate the step commands themselves.
+!(import_prolog_functions_from_file
+   (library MetaMo applications/omegaclaw_v1/host/host_continuation.pl)
+   (hostAdmitContinuation hostAdmitCorrection hostResumeContinuation
+    hostStartContinuation hostInstallAdmittedContinuation observeHostUncertainty))
+
 ;; Trusted host lifecycle, not motivational planning or a model skill.
 ;; One bounded read plan at a time, installed only at a guarded host safe point.
 ;; Failed, blocked, uncertain or displaced work stays held for host review.
@@ -134,7 +143,7 @@
 (= (hostBeginContinuation $id $steps)
    (case (continuationPlanValid $id $steps) (
       (False (ContinuationRejected InvalidPlan))
-      (True (sread (py-call (host_operations.begin_continuation $id (repr $steps))))))))
+      (True (hostStartContinuation $id $steps)))))
 
 (= (continuationSessionMatches $session)
    (case (get-state &operation-context) (

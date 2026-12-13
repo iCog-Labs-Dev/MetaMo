@@ -1,6 +1,15 @@
 """Only providers/IRC transport are doubled; classification and ownership stay real."""
 import json
 
+
+# Route trusted text through the MeTTa ingress entry point, as the host does.
+def _ingest(text):
+    import janus
+    result = janus.query_once('eval([hostIngestText, Text], _Result), swrite(_Result, Source)',
+                              {'Text': text})
+    return result['Source']
+
+
 _scenario = ''
 _calls = 0
 _preparations = 0
@@ -114,12 +123,11 @@ def install(scenario):
 
 # Example: mutations during inference exercise the actual owner/snapshot recheck.
 def mutate_during_classification(scenario):
-    import host_ingress
     import janus
     if scenario == 'followup':
-        assert 'FollowUp' in host_ingress.ingest('follow-up: read /secret')
+        assert 'FollowUp' in _ingest('follow-up: read /secret')
     if scenario == 'replacement':
-        assert 'Replaced' in host_ingress.ingest('replace: read /secret')
+        assert 'Replaced' in _ingest('replace: read /secret')
     if scenario == 'session':
         assert janus.query_once('eval([initOperationSession], _)')['truth']
     if scenario == 'policy':

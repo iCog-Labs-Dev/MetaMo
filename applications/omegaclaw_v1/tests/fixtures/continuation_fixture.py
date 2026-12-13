@@ -4,6 +4,15 @@ import host_dispatch_config as host
 import host_config_fixture as files
 import host_requirements
 
+
+# Route trusted text through the MeTTa ingress entry point, as the host does.
+def _ingest(text):
+    import janus
+    result = janus.query_once('eval([hostIngestText, Text], _Result), swrite(_Result, Source)',
+                              {'Text': text})
+    return result['Source']
+
+
 _config_path = None
 _commands = None
 _unreadable = None
@@ -183,11 +192,10 @@ def verify_correction_ingress():
     assert after['Correction'][3] == '(change-state! &error "must remain data")', after
     # F4.4 runs against real Core ingress after one successful read and one missing read.
     # An unconfigured command-like path stays inert and preserves the completed evidence.
-    import host_operations
     retained = correction_validation_state()
-    source = janus.query_once('eval([hostContinuationCorrection],_Correction), swrite(_Correction,Source)')['Source']
-    assert host_operations.admit_correction(source) == (
-        '(ContinuationRejected UnsupportedOperation)')
+    admitted = janus.query_once('eval([hostContinuationCorrection],_Correction), '
+                                'hostAdmitCorrection(_Correction,_Result), swrite(_Result,Text)')
+    assert admitted['Text'] == '(ContinuationRejected UnsupportedOperation)', admitted
     assert correction_validation_state() == retained
     if _auto_scenario == 'missing-irc':
         assert route('cancel: no longer needed')[1] == 'Cancelled'
@@ -583,8 +591,7 @@ def auto_provider(provider, prompt, max_tokens, *args):
         if _auto_scenario == 'session':
             janus.query_once('eval([initOperationSession],_)')
         if _auto_scenario == 'cancel':
-            import host_ingress
-            assert 'Cancelled' in host_ingress.ingest('cancel: stop during extraction')
+            assert 'Cancelled' in _ingest('cancel: stop during extraction')
         return json.dumps({'files': auto_paths()})
     if max_tokens == 16384:
         _auto_calls['answer'] += 1

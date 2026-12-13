@@ -16,7 +16,7 @@
       (initContextFrame)
       (fullLoopStartSession)
       (benchmarkMeterStart)
-      (change-state! &last-host-input (sread (py-call (host_ingress.ingest $input))))
+      (change-state! &last-host-input (hostIngestText $input))
       (cfv2-load-frame (get-state &cfv2-last-admitted-frame-id))
       (change-state! &prevmsg $input)
       (change-state! &new-msg-flag True)
@@ -43,7 +43,7 @@
 
 ;; Example: ordinary held input stays held; explicit follow-ups use the existing host router.
 (= (benchmarkInput $message)
-   (let $admission (sread (py-call (host_ingress.ingest $message)))
+   (let $admission (hostIngestText $message)
       (progn
          (change-state! &last-host-input $admission)
          (change-state! &prevmsg $message)
@@ -56,7 +56,7 @@
          (case $admission (
             ((HostInput NewTask)
              (progn (cfv2-load-frame (get-state &cfv2-last-admitted-frame-id))
-                (py-call (host_dispatch_config.admit_startup_commitment))
+                (admitHostCommitment)
                 (py-call (benchmark_world.provision (get-state &cfv2-current-frame-id)))))
             ((HostInput Replaced $_ $_ $_ $_)
              (py-call (benchmark_world.provision (get-state &cfv2-current-frame-id))))

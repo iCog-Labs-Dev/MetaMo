@@ -1,10 +1,12 @@
 """Explicit routing syntax; host-frame behavior is exercised through MeTTa."""
 import importlib.util
 from pathlib import Path
+import sys
 import unittest
 
-spec = importlib.util.spec_from_file_location(
-    'host_ingress', Path(__file__).resolve().parents[1] / 'host' / 'host_ingress.py')
+HOST = Path(__file__).resolve().parents[1] / 'host'
+sys.path.insert(0, str(HOST))
+spec = importlib.util.spec_from_file_location('host_ingress', HOST / 'host_ingress.py')
 ingress = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ingress)
 
@@ -45,16 +47,16 @@ class HostIngressTests(unittest.TestCase):
         for raw in ('Nahom: hello | Nahom: follow-up: more',
                     'Nahom: hello | Other: cancel: stop',
                     'Nahom: explain a | b'):
-            self.assertEqual(ingress.ingest_transport(raw, 'irc'),
+            self.assertEqual(ingress.parse_transport(raw, 'irc'),
                              '(HostInput Held AmbiguousIrcBatch)')
 
     def test_malformed_irc_never_enters_interpreter(self):
         for raw in ('hello', ': hello', 'bad nick: hello', 'Nahom: hi\nOther: bye',
                     'Nahom: hi\rbye'):
-            self.assertEqual(ingress.ingest_transport(raw, 'irc'),
+            self.assertEqual(ingress.parse_transport(raw, 'irc'),
                              '(HostInput Held InvalidIrcEnvelope)')
         for raw in ('Nahom: ', 'Nahom: follow-up: ', 'Nahom: \ud800', 'a' * 4097):
-            self.assertEqual(ingress.ingest_transport(raw, 'irc'),
+            self.assertEqual(ingress.parse_transport(raw, 'irc'),
                              '(HostInput Held InvalidInput)')
 
     def test_explicit_replace(self):
@@ -85,7 +87,30 @@ class HostIngressTests(unittest.TestCase):
 
     def test_invalid_input_does_not_enter_interpreter(self):
         for message in (None, '', '\ud800'):
-            self.assertEqual(ingress.ingest(message), '(HostInput Held InvalidInput)')
+            self.assertEqual(ingress.parse_input(message), '(HostInput Held InvalidInput)')
+
+    def test_parsed_input_carries_kind_text_and_transport(self):
+        self.assertEqual(ingress.parse_input('follow-up: more'),
+                         '(ParsedInput FollowUp "follow-up: more" '
+                         '(TransportInput "host" "" "follow-up: more"))')
+        self.assertEqual(ingress.parse_transport('Nahom: hello', 'irc'),
+                         '(ParsedInput NewTask "hello" (TransportInput "irc" "Nahom" "Nahom: hello"))')
+
+    def test_lifecycle_changes_are_parsed_without_effects(self):
+        self.assertEqual(ingress.cancel_change('cancel: done here'), '(Abandoned "done here")')
+        self.assertEqual(ingress.cancel_change('follow-up: more'), '(HostInput Held InvalidInput)')
+        self.assertTrue(ingress.replace_change('replace: summarize B').startswith('(Superseded "'))
+        self.assertTrue(ingress.replace_change('replace: summarize B').endswith(
+            '"summarize B" "Explicit user replacement")'))
+        self.assertEqual(ingress.replace_change('cancel: x'), '(HostInput Held InvalidInput)')
+
+    def test_correction_request_carries_target_and_path(self):
+        import json
+        data = dict(session='s', commitment='c', plan='p', step='2', revision=0, path='r.txt')
+        self.assertEqual(ingress.correction_request('correction: ' + json.dumps(data)),
+                         '(CorrectionRequest (CorrectionTarget "s" "c" "p" "2" 0) "r.txt")')
+        self.assertEqual(ingress.correction_request('correction: {}'),
+                         '(HostInput Held InvalidInput)')
 
 
 if __name__ == '__main__':

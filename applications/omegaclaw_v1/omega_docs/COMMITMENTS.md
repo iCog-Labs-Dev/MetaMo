@@ -65,7 +65,7 @@ the store cannot independently prove the real-world task succeeded.
 
 ## Automatic admission
 
-`prepareHostStartup` now calls `host_dispatch_config.admit_startup_commitment`
+`prepareHostStartup` now calls `admitHostCommitment` (in `host/dispatch.pl`)
 through Core's existing post-ingestion prepare hook. It opens a UUID-named
 commitment through `mm_commitment_open` when the current Active/Focused
 UserDirective frame matches Core's last admitted frame and supplies a nonblank

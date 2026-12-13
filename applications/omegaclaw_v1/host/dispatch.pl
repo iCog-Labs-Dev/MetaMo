@@ -1,6 +1,7 @@
 % Trusted host adapter for the session dispatcher. No model-accessible policy
 % setters or registration functions are exported to MeTTa. Provision exact
 % command/metadata bindings and typed policies from host configuration.
+:- use_module(library(uuid)).
 :- dynamic mm_dispatch_binding/3, mm_dispatch_policies/2, mm_dispatch_owner/1.
 :- dynamic mm_completion_policy/2.
 :- dynamic mm_dispatch_native_required/0.
@@ -515,6 +516,47 @@ mm_completion_install(Source) :-
 % Example: only a real selected, prepared answer can publish completion.
 % Preserve the existing hook name for callers; read plans use the F2.5 read contract.
 % Reuse Core's immutable ticket/result and F2.6 replay/transaction handling.
+% Example: completeHostFrame(R) reconciles terminal commitment bookkeeping before
+% the next task is admitted. Failure is an error, never a silent skip.
+completeHostFrame(Result) :-
+    (   mm_commitment_complete_frame(Result)
+    ->  true
+    ;   throw(error(host_frame_completion_failed, _))
+    ).
+
+% Example: admitHostCommitment(R) opens a commitment for Core's admitted, active
+% user frame. Repeated polling retains it; rejections change nothing.
+admitHostCommitment(Result) :-
+    with_mutex(omegaclaw_dispatch,
+      (   mm_dispatch_busy
+      ->  Result = ['CommitmentRejected','OutstandingInvocation']
+      ;   mm_admitted_user_frame(Frame, Summary)
+      ->  mm_commitment_for_frame(Frame, Summary, Result)
+      ;   Result = ['CommitmentAdmissionSkipped','NoAdmittedUserFrame']
+      )).
+
+% Read native IDs inside Prolog so symbol/string identity is preserved.
+mm_admitted_user_frame(Frame, Summary) :-
+    eval(['get-state','&cfv2-current-frame-id'], Frame),
+    mm_commitment_frame_id(Frame),
+    eval(['get-state','&cfv2-last-admitted-frame-id'], Admitted), Frame == Admitted,
+    eval(['get-state','&cfv2-current-source'], 'UserDirective'),
+    eval(['get-state','&cfv2-current-status'], Status),
+    memberchk(Status, ['Active','Focused']),
+    eval(['get-state','&cfv2-current-deliverables'], [Summary|_]),
+    mm_commitment_text(Summary).
+
+mm_commitment_for_frame(Frame, Summary, Result) :-
+    (   mm_commitment_current(Id), mm_commitment(Id,Frame,_,_,_)
+    ->  Result = ['CommitmentRetained',Id]
+    ;   mm_commitment_current(Current), mm_commitment(Current,_,_,'Open',_)
+    ->  Result = ['CommitmentRejected','ActiveCommitmentExists']
+    ;   mm_commitment(Id,Frame,_,_,_)
+    ->  Result = ['CommitmentRetained',Id]
+    ;   uuid(NewAtom, [version(4)]), atom_string(NewAtom, NewId),
+        mm_commitment_open(NewId, Frame, Summary, Result)
+    ).
+
 completeHostConversation(Result) :-
     with_mutex(omegaclaw_dispatch,
       ((mm_conversation_completion(Requirements,Evidence,Ticket);

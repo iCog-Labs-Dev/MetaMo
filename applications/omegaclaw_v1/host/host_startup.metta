@@ -8,10 +8,8 @@
 (= (prepareHostStartup)
    (progn
       (change-state! &new-msg-flag (hostInputIsFresh))
-      (change-state! &last-host-frame-completion
-         (sread (py-call (host_dispatch_config.complete_host_frame))))
-      (change-state! &last-host-commitment-admission
-         (sread (py-call (host_dispatch_config.admit_startup_commitment))))
+      (change-state! &last-host-frame-completion (completeHostFrame))
+      (change-state! &last-host-commitment-admission (admitHostCommitment))
       (change-state! &last-host-task-provisioning
          (sread (py-call (host_dispatch_config.provision_admitted_task))))
       (refreshTaskCommitment)

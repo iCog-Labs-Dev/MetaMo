@@ -1,4 +1,5 @@
-"""Trusted ingress transport helpers; routing rules live in host_ingress.metta."""
+"""Ingress text parsing. Routing rules live in host_ingress.metta and the locked
+transactions in host_ingress.pl; nothing here crosses into Prolog."""
 
 import json
 import re
@@ -54,14 +55,6 @@ def normalize_transport(message, channel):
     return sender, body, ''
 
 
-# Example: the live callback supplies commchannel; trusted internal ingest stays raw.
-def ingest_transport(message, channel):
-    sender, body, reason = normalize_transport(message, channel)
-    if reason:
-        return '(HostInput Held ' + reason + ')'
-    return ingest(body, (str(channel), sender, message))
-
-
 # Example: classify_message('follow-up: use the second section') -> FollowUp.
 def classify_message(message):
     """Recognize an explicit, bounded same-task marker without semantic guessing."""
@@ -83,147 +76,51 @@ def classify_message(message):
     return kinds[prefix.casefold()] if body.strip() else 'InvalidInput'
 
 
-# Example: ingest('follow-up: include examples') returns a quoted HostInput result.
-def ingest(message, transport=None):
-    """Serialize frame checks and updates with Core dispatch; never evaluate text."""
+# Example: parse_transport('Nahom: follow-up: more', 'irc') keeps the IRC sender.
+def parse_transport(message, channel):
+    """Parse live transport input; Held when the envelope is ambiguous or invalid."""
+    sender, body, reason = normalize_transport(message, channel)
+    if reason:
+        return '(HostInput Held ' + reason + ')'
+    return parse_input(body, (str(channel), sender, message))
+
+
+# Example: parse_input('follow-up: include examples') -> (ParsedInput FollowUp ...).
+def parse_input(message, transport=None):
+    """Classify text and attach its transport provenance; never evaluate it."""
+    from host_records import Symbol, encode, record
     kind = classify_message(message)
     if kind == 'InvalidInput':
         return '(HostInput Held InvalidInput)'
-    import janus
-    from host_records import encode, record
-    # Core may queue a new frame before selecting it after a completed task.
-    # Correlate new input with the admitted identity, not the still-empty current slot.
     metadata = record('TransportInput', *(transport or ('host', '', message)))
-    result = janus.query_once('''with_mutex(omegaclaw_dispatch, (
-        sread(MessageSource, _Message), sread(KindSource, _Kind),
-        sread(TransportSource, _Transport),
-        (_Kind == 'NewTask', mm_response_clarification_pending
-         -> _RoutedKind='FollowUp' ; _RoutedKind=_Kind),
-        eval(['get-state','&operation-context'], ['OperationContext',_Session,_,_]),
-        eval(['get-state','&host-transport-input'], _PreviousTransport),
-        (memberchk(_RoutedKind, ['NewTask','Replace']), mm_dispatch_busy
-         -> _Decision=['HostInput','Held','OutstandingInvocation']
-         ; _Transport=['TransportInput',"irc",_Sender,_],
-           commitmentSnapshot(['CommitmentSnapshot',_,_OwnerFrame,_,'Open',_]),
-           _PreviousTransport=['HostTransportInput',_Session,_OwnerFrame,
-                               ['TransportInput',"irc",_PreviousSender,_],_],
-           string_lower(_Sender, _NormalizedSender),
-           string_lower(_PreviousSender, _NormalizedPreviousSender),
-           _NormalizedSender \\== _NormalizedPreviousSender
-         -> _Decision=['HostInput','Held','SenderMismatch']
-         ; eval([hostIngressDecision, [quote,_RoutedKind]], _Decision)),
-        eval([hostIngressApply, [quote,_Decision], [quote,_Message]], _Result),
-        (_Result = ['HostInput',_Status|_], \+ memberchk(_Status, ['Held','CorrectionRecorded'])
-         -> (_RoutedKind == 'NewTask'
-             -> eval(['get-state','&cfv2-last-admitted-frame-id'], _Frame)
-             ; eval(['get-state','&cfv2-current-frame-id'], _Frame)),
-            _Input=['HostResponseInput',_Frame,_RoutedKind,_Message],
-            _TransportInput=['HostTransportInput',_Session,_Frame,_Transport,_Message],
-            eval(['get-state','&host-response-input'], _Previous),
-            (_Previous == _Input, _PreviousTransport == _TransportInput -> true
-             ; oc_dispatch_mutate((
-                 eval(['change-state!','&host-response-input',[quote,_Input]], _),
-                 eval(['change-state!','&host-transport-input',[quote,_TransportInput]], _))))
-         ; true),
-        swrite(_Result, Source)))''',
-        {'MessageSource': encode(message), 'KindSource': kind,
-         'TransportSource': encode(metadata)})
-    if not result.get('truth', False):
-        raise RuntimeError('host input routing failed')
-    return result['Source']
+    return encode(record('ParsedInput', Symbol(kind), message, metadata))
 
 
-# Example: a delayed correction cannot attach to a successor or changed plan revision.
-def correct(decision, message):
+# Example: correction_request('correction: {...}') -> (CorrectionRequest TARGET PATH).
+def correction_request(message):
+    """Bounded correlation data for a correction; the path carries no permission."""
+    from host_records import encode, record
     data = parse_correction(message) if classify_message(message) == 'Correction' else None
     if data is None:
         return '(HostInput Held InvalidInput)'
-    import janus
-    from host_records import encode, record
     target = record('CorrectionTarget', *(data[key] for key in
                     ('session', 'commitment', 'plan', 'step', 'revision')))
-    result = janus.query_once('''with_mutex(omegaclaw_dispatch, (
-        sread(DecisionSource, _Decision), sread(TargetSource, _Target),
-        sread(PathSource, _Path),
-        (_Decision = ['HostInput','Correction',_Id,_Frame,_Revision],
-         commitmentSnapshot(['CommitmentSnapshot',_Id,_Frame,_Revision,'Open',_]),
-         eval(['get-state','&cfv2-current-frame-id'], _Frame)
-         -> eval([hostCorrelateCorrection,[quote,_Target],[quote,_Path]], _Result)
-         ; _Result=['HostInput','Held','StaleCommitment']),
-        swrite(_Result, Source)))''',
-        {'DecisionSource': decision, 'TargetSource': encode(target),
-         'PathSource': encode(data['path'])})
-    if not result.get('truth', False):
-        raise RuntimeError('host correction correlation failed')
-    return result['Source']
+    return encode(record('CorrectionRequest', target, data['path']))
 
 
-# Example: cancel(decision, 'cancel: no longer needed') records abandonment.
-def cancel(decision, message):
+# Example: cancel_change('cancel: no longer needed') -> (Abandoned "no longer needed").
+def cancel_change(message):
+    from host_records import encode, record
     if classify_message(message) != 'Cancel':
         return '(HostInput Held InvalidInput)'
-    from host_records import record
-    reason = message.strip().partition(':')[2].strip()
-    return apply_transition(decision, 'Cancel', record('Abandoned', reason))
+    return encode(record('Abandoned', message.strip().partition(':')[2].strip()))
 
 
-# Example: replace(decision, 'replace: summarize B') creates a distinct successor.
-def replace(decision, message):
+# Example: replace_change('replace: summarize B') names a distinct successor.
+def replace_change(message):
+    from uuid import uuid4
+    from host_records import encode, record
     if classify_message(message) != 'Replace':
         return '(HostInput Held InvalidInput)'
-    from uuid import uuid4
-    from host_records import record
     summary = message.strip().partition(':')[2].strip()
-    change = record('Superseded', str(uuid4()), summary, 'Explicit user replacement')
-    return apply_transition(decision, 'Replace', change)
-
-
-# Example: a stale decision cannot abandon or supersede the new current owner.
-def apply_transition(decision, kind, change):
-    """Apply the event and revoke predecessor work while holding the dispatch lock."""
-    import janus
-    from uuid import uuid4
-    from host_records import encode
-    result = janus.query_once('''with_mutex(omegaclaw_dispatch, (
-        sread(DecisionSource, _Decision), sread(KindSource, _Kind),
-        sread(EventSource, _EventId), sread(ChangeSource, _Change),
-        (_Kind == 'Replace', mm_dispatch_busy
-         -> _Result = ['HostInput','Held','OutstandingInvocation']
-         ; _Decision = ['HostInput',_Kind,_Id,_Frame,_Revision],
-         commitmentSnapshot(['CommitmentSnapshot',_Id,_Frame,_Revision,'Open',_]),
-         eval(['get-state','&cfv2-current-frame-id'], _Current), _Current == _Frame
-         -> mm_commitment_apply(
-              ['CommitmentEvent',_EventId,_Id,_Revision,_Change],
-              ['CommitmentApplied',_EventId,_Id,_Status,_Next]),
-            findall(_Command,
-              (mm_dispatch_binding(_Command,_,_Operation),
-               memberchk([target,_Frame],_Operation)), _Commands),
-            maplist(mm_dispatch_revoke, _Commands),
-            eval(['change-state!','&prepared-host-operation',[]], _),
-            (_Status == 'Abandoned'
-             -> _Result = ['HostInput','Cancelled',_Id,_Frame,_Next]
-             ; _Change = ['Superseded',_Successor,_,_],
-               _Result = ['HostInput','Replaced',_Id,_Successor,_Frame,0])
-         ; _Result = ['HostInput','Held','StaleCommitment']),
-        swrite(_Result, Source)))''',
-        {'DecisionSource': decision, 'KindSource': kind,
-         'EventSource': encode(str(uuid4())), 'ChangeSource': encode(change)})
-    if not result.get('truth', False):
-        raise RuntimeError('host lifecycle transition failed')
-    return result['Source']
-
-
-# Example: mutate('FollowUp', message) records data through Core's existing API.
-def mutate(kind, message):
-    """Called only from the locked host router; advance dispatch epoch on writes."""
-    import janus
-    from host_records import encode
-    handlers = {'FollowUp': 'cfv2-record-message-for-current-frame',
-                'NewTask': 'ctx-ingest-user-message'}
-    handler = handlers[kind]
-    result = janus.query_once('''sread(MessageSource, _Message),
-        oc_dispatch_mutate(once(eval([Handler, [quote,_Message]], _)))''',
-        {'MessageSource': encode(message), 'Handler': handler})
-    if not result.get('truth', False):
-        raise RuntimeError('host input mutation failed')
-    return 1
+    return encode(record('Superseded', str(uuid4()), summary, 'Explicit user replacement'))

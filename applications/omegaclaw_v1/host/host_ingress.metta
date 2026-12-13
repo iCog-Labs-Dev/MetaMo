@@ -1,8 +1,46 @@
 ;; Host-owned message routing. No permission, completion, or planning authority.
+;; Python parses text; the locked transactions are Prolog functions called
+;; directly from here. Import them before any caller is compiled.
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/host_ingress.py))
+!(import_prolog_functions_from_file
+   (library MetaMo applications/omegaclaw_v1/host/host_ingress.pl)
+   (hostIngressRoute hostIngressCorrect hostApplyTransition hostIngressMutate))
 !(bind! &last-host-input (new-state ()))
 !(bind! &last-host-followup (new-state ()))
 !(bind! &last-host-replacement (new-state ()))
+
+;; Example: a Held parse result is returned unchanged; parsed input is routed.
+(= (hostIngressParsed $parsed)
+    (case $parsed
+        (
+            ((ParsedInput $kind $message $transport)
+                (hostIngressRoute $kind $message $transport))
+            ($_ $parsed)
+        )
+    )
+)
+
+;; Example: an unparseable change is Held; a parsed one is applied under the lock.
+(= (hostIngressTransition $decision $kind $change)
+    (case $change
+        (
+            ((HostInput Held $reason) $change)
+            ($_ (hostApplyTransition $decision $kind $change))
+        )
+    )
+)
+
+;; Example: (hostIngressCorrection decision "correction: {...}") correlates a parsed
+;; correction with its still-current commitment.
+(= (hostIngressCorrection $decision $message)
+    (case (sread (py-call (host_ingress.correction_request $message)))
+        (
+            ((CorrectionRequest $target $path)
+                (hostIngressCorrect $decision $target $path))
+            ($held $held)
+        )
+    )
+)
 
 ;; Example: a blocked frame stays blocked even when the message says follow-up.
 (= (hostIngressFrameDecision $id $frame $revision)
@@ -61,7 +99,7 @@
         (if (== $key (get-state &last-host-followup))
             $decision
             (progn
-                (py-call (host_ingress.mutate "FollowUp" $message))
+                (hostIngressMutate FollowUp $message)
                 (change-state! &last-host-followup $key)
                 $decision
             )
@@ -76,8 +114,8 @@
 (= (hostIngressReplaceOnce $decision $message)
     (let*
         (
-            ($source (repr $decision))
-            ($result (sread (py-call (host_ingress.replace $source $message))))
+            ($change (sread (py-call (host_ingress.replace_change $message))))
+            ($result (hostIngressTransition $decision Replace $change))
         )
         (progn
             (change-state! &last-host-followup ())
@@ -114,17 +152,16 @@
             ((HostInput Replace $_ $_ $_)
                 (hostIngressReplacement $decision $message))
             ((HostInput Correction $_ $_ $_)
-                (sread (py-call (host_ingress.correct (repr $decision) $message))))
+                (hostIngressCorrection $decision $message))
             ((HostInput Cancel $_ $_ $_)
                 (progn
                     (change-state! &last-host-followup ())
-                    (let $source (repr $decision)
-                        (sread (py-call (host_ingress.cancel $source $message)))
-                    )
+                    (hostIngressTransition $decision Cancel
+                        (sread (py-call (host_ingress.cancel_change $message))))
                 ))
             ((HostInput NewTask)
                 (progn
-                    (py-call (host_ingress.mutate "NewTask" $message))
+                    (hostIngressMutate NewTask $message)
                     (change-state! &last-host-followup ())
                     (hostIngressRetain $decision)
                 ))
@@ -139,12 +176,18 @@
 
 ;; Example: the Core ingress callback retains its typed routing diagnostic.
 (= (ingestHostMessage $message)
-    (let $result (sread (py-call (host_ingress.ingest_transport $message (eval (commchannel)))))
+    (let $result (hostIngressParsed (sread (py-call (host_ingress.parse_transport $message (eval (commchannel))))))
         (progn
             (change-state! &last-host-input $result)
             $result
         )
     )
+)
+
+;; Example: (hostIngestText "follow-up: include examples") routes trusted host text
+;; that did not arrive through a transport.
+(= (hostIngestText $message)
+    (hostIngressParsed (sread (py-call (host_ingress.parse_input $message))))
 )
 
 ;; Example: held unrelated text is not fresh input to the current task's signals.
