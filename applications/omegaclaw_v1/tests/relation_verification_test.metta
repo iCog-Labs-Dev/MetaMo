@@ -2,6 +2,7 @@
 !(import! &self (library lib_import))
 !(import! &self (library OmegaClaw-Core src/helper.py))
 !(import! &self (library OmegaClaw-Core src/context))
+!(import! &self (library MetaMo applications/omegaclaw_v1/composition))
 
 !(cfv2-init-context-frames)
 
@@ -55,3 +56,58 @@
 !(test (get-state &cfv2-relational-space)
     ((Relation (FrameID-1 "frame-a") (FrameID-2 "frame-b") (Class DuplicateOf)
         (Reason "same request") (Confidence 0.92))))
+
+;; ---------------------------------------------------------------------------
+;; Host check over frame facts
+;; ---------------------------------------------------------------------------
+
+;; A Frame record with the facts the check compares; other fields are empty.
+;; Example: (checkFrame "f" () ("report") "2026-12-01 10:00:00")
+(= (checkFrame $id $parent $deliverables $created)
+    (Frame (frameID $id) (parent-frameID $parent) (source UserDirective) (priority 0.5)
+        (goal-namespace ()) (status Active) (frame-mode Fast) (hypotheses ()) (method ())
+        (history-summary "") (modules ()) (budget ()) (constraints ())
+        (deliverables $deliverables) (sub-frame-namespace ()) (results ())
+        (created-at $created) (updated-at ()) (completed-timestamp ()) (completed-summary ()))
+)
+
+!(change-state! &cfv2-current-frame-id ())
+
+!(change-state! &cfv2-active-framespace
+    ((checkFrame "same-a" () ("Summarize the report") "2026-12-01 10:00:00")
+     (checkFrame "same-b" () ("Summarize the report") "2026-12-01 11:00:00")
+     (checkFrame "parent" () ("Plan the release") "2026-12-01 09:00:00")
+     (checkFrame "child" "parent" ("Plan the release") "2026-12-01 12:00:00")
+     (checkFrame "other" () ("Write the changelog") "2026-12-01 13:00:00")))
+
+;; Identical deliverables confirm a duplicate.
+!(test (hostRelationCheck "same-a" "same-b" DuplicateOf)
+    (RelationCheck Confirmed (same-deliverables)))
+
+;; A parent and its subgoal are never duplicates, even with equal deliverables.
+!(test (hostRelationCheck "child" "parent" DuplicateOf)
+    (RelationCheck Refuted (parent-child)))
+
+;; Different deliverables decide nothing for a duplicate claim.
+!(test (hostRelationCheck "same-a" "other" DuplicateOf)
+    (RelationCheck Unresolved ()))
+
+;; A continuation of its parent is confirmed; one older than its target is refuted.
+!(test (hostRelationCheck "child" "parent" ContinuationOf)
+    (RelationCheck Confirmed (source-parent-is-target)))
+
+!(test (hostRelationCheck "parent" "child" ContinuationOf)
+    (RelationCheck Refuted (source-predates-target)))
+
+!(test (hostRelationCheck "parent" "other" Supersedes)
+    (RelationCheck Refuted (source-predates-target)))
+
+!(test (hostRelationCheck "other" "parent" Supersedes)
+    (RelationCheck Unresolved ()))
+
+;; A missing frame cannot be checked.
+!(test (hostRelationCheck "same-a" "gone" DuplicateOf)
+    (RelationCheck Unresolved (missing-frame)))
+
+;; Checking records nothing.
+!(test (cfv2-relation-evidence-status "same-a" "same-b" DuplicateOf) Unverified)

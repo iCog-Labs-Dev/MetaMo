@@ -156,6 +156,17 @@
 (: BootstrapParameterPolicy (-> Symbol Symbol Symbol BootstrapParameterPolicyType))
 (BootstrapParameterPolicy appraisal-weights GradedOutcomes ValidatedCycleBoundaryUpdates)
 (BootstrapParameterPolicy relation-priors VerifiedEvidence HostAuthorizedWriteBack)
+;; Host relation checks: (RelationCheckRule <relation-type> <outcome> <fact>).
+;; Refuting facts are checked first, then confirming facts; when neither holds
+;; the relation is Unresolved and the user may be asked. Facts are defined in
+;; host/host_relation_verification.metta.
+(: RelationCheckRuleType Type)
+(: RelationCheckRule (-> Symbol Symbol Symbol RelationCheckRuleType))
+(RelationCheckRule DuplicateOf Refuted parent-child)
+(RelationCheckRule DuplicateOf Confirmed same-deliverables)
+(RelationCheckRule ContinuationOf Refuted source-predates-target)
+(RelationCheckRule ContinuationOf Confirmed source-parent-is-target)
+(RelationCheckRule Supersedes Refuted source-predates-target)
 (BootstrapParameterPolicy selection-influence PredictivePerformance ExplicitBoundedConfiguration)
 
 ;; Saved numeric contracts: family, units per one, encoded minimum/maximum, rounding.

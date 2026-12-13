@@ -33,6 +33,7 @@
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/host_continuation))
 !(import! &self (library MetaMo applications/omegaclaw_v1/channel_outcomes))
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/host_completion))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_relation_verification))
 !(import! &self (library MetaMo applications/omegaclaw_v1/task_lifecycle))
 !(import! &self (library MetaMo applications/omegaclaw_v1/candidate_selection))
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/operation_selection))
