@@ -90,7 +90,7 @@ def ingest(message, transport=None):
     if kind == 'InvalidInput':
         return '(HostInput Held InvalidInput)'
     import janus
-    from host_dispatch_config import encode, record
+    from host_records import encode, record
     # Core may queue a new frame before selecting it after a completed task.
     # Correlate new input with the admitted identity, not the still-empty current slot.
     metadata = record('TransportInput', *(transport or ('host', '', message)))
@@ -139,7 +139,7 @@ def correct(decision, message):
     if data is None:
         return '(HostInput Held InvalidInput)'
     import janus
-    from host_dispatch_config import encode, record
+    from host_records import encode, record
     target = record('CorrectionTarget', *(data[key] for key in
                     ('session', 'commitment', 'plan', 'step', 'revision')))
     result = janus.query_once('''with_mutex(omegaclaw_dispatch, (
@@ -162,7 +162,7 @@ def correct(decision, message):
 def cancel(decision, message):
     if classify_message(message) != 'Cancel':
         return '(HostInput Held InvalidInput)'
-    from host_dispatch_config import record
+    from host_records import record
     reason = message.strip().partition(':')[2].strip()
     return apply_transition(decision, 'Cancel', record('Abandoned', reason))
 
@@ -172,7 +172,7 @@ def replace(decision, message):
     if classify_message(message) != 'Replace':
         return '(HostInput Held InvalidInput)'
     from uuid import uuid4
-    from host_dispatch_config import record
+    from host_records import record
     summary = message.strip().partition(':')[2].strip()
     change = record('Superseded', str(uuid4()), summary, 'Explicit user replacement')
     return apply_transition(decision, 'Replace', change)
@@ -183,7 +183,7 @@ def apply_transition(decision, kind, change):
     """Apply the event and revoke predecessor work while holding the dispatch lock."""
     import janus
     from uuid import uuid4
-    from host_dispatch_config import encode
+    from host_records import encode
     result = janus.query_once('''with_mutex(omegaclaw_dispatch, (
         sread(DecisionSource, _Decision), sread(KindSource, _Kind),
         sread(EventSource, _EventId), sread(ChangeSource, _Change),
@@ -217,7 +217,7 @@ def apply_transition(decision, kind, change):
 def mutate(kind, message):
     """Called only from the locked host router; advance dispatch epoch on writes."""
     import janus
-    from host_dispatch_config import encode
+    from host_records import encode
     handlers = {'FollowUp': 'cfv2-record-message-for-current-frame',
                 'NewTask': 'ctx-ingest-user-message'}
     handler = handlers[kind]

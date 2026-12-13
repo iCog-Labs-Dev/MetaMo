@@ -1,6 +1,7 @@
 """Host config rejects ambiguous authority and derives command requirements."""
 import copy
 import importlib.util
+import sys
 import json
 from pathlib import Path
 import tempfile
@@ -8,6 +9,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 APP = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(APP / 'host'))
 spec = importlib.util.spec_from_file_location("host_dispatch_config", APP / "host" / "host_dispatch_config.py")
 config = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(config)

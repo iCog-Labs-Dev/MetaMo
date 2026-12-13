@@ -61,7 +61,7 @@ def assessment(status, work, reason):
 
 # Example: a model cannot add permissions, commands, observations or completion fields.
 def validate_proposal(raw, required_work):
-    from host_dispatch_config import unique_object
+    from host_records import unique_object
     work = validate_work(required_work)
     if type(raw) is not str or len(raw.encode('utf-8')) > 2048:
         raise ValueError('invalid proposal size')
@@ -113,7 +113,7 @@ def propose_requirements(provider, request, work):
 
 # Example: established Files requirements remain binding for conversational follow-ups.
 def assess_requirements(provider, request, existing_work):
-    from host_dispatch_config import ConfigError, identifier
+    from host_records import ConfigError, identifier
     work = []
     try:
         work = validate_work(existing_work)
@@ -142,7 +142,7 @@ def read_request_result(status, files, reason):
 
 # Example: {"files":["b.txt","a.txt"]} preserves the proposed read order.
 def validate_read_proposal(raw, request):
-    from host_dispatch_config import unique_object
+    from host_records import unique_object
     if type(raw) is not str or len(raw.encode('utf-8')) > 32768:
         raise ValueError('invalid read proposal size')
     value = json.loads(raw, object_pairs_hook=unique_object)
@@ -160,7 +160,7 @@ def validate_read_proposal(raw, request):
 
 # Example: shared reference checks preserve order without resolving catalog paths.
 def validate_read_files(files):
-    from host_dispatch_config import identifier
+    from host_records import identifier
     if type(files) is not list or not 1 <= len(files) <= 16:
         raise ValueError('expected 1-16 file references')
     for path in files:
@@ -183,7 +183,7 @@ def construct_read_steps(proposal):
     supplies its plan ID separately. No admission, evaluation or state writes
     occur here; the MeTTa preparation entry point performs plan validation.
     """
-    from host_dispatch_config import ConfigError, encode, record
+    from host_records import ConfigError, encode, record
     try:
         if (type(proposal) is not dict or set(proposal) != {'status', 'files', 'reason'}
                 or proposal['status'] != 'Proposed' or proposal['reason'] != 'ValidatedProposal'):
@@ -223,7 +223,7 @@ def extract_read_request(provider, request):
     Returns Proposed/Unsupported data only. The caller retains task ownership;
     this helper neither authenticates admission nor publishes runtime state.
     """
-    from host_dispatch_config import ConfigError, identifier
+    from host_records import ConfigError, identifier
     try:
         identifier(provider)
         validate_request(request)

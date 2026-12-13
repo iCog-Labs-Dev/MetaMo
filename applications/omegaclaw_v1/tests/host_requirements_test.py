@@ -132,7 +132,7 @@ class ReadRequestTests(unittest.TestCase):
     # Example: construction preserves order and quotes command-shaped filenames as data.
     def test_construct_read_steps_preserves_data_and_input(self):
         import copy
-        from host_dispatch_config import encode, record
+        from host_records import encode, record
         files = ['b.txt', '../a.txt', 'quoted "name" \\ naïve.txt', '(send "hello")']
         proposal = requirements.read_request_result('Proposed', files, 'ValidatedProposal')
         before = copy.deepcopy(proposal)

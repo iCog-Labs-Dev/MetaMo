@@ -31,7 +31,8 @@ def _irc_transport():
 
 def irc_route_snapshot():
     """Bounded authoritative route for tickets and preparation CAS snapshots."""
-    from host_dispatch_config import ConfigError, destination_metadata, encode, record, Symbol
+    from host_dispatch_config import destination_metadata
+    from host_records import ConfigError, encode, record, Symbol
     try:
         route = _irc_transport().route_snapshot()
         metadata = dict(destination_metadata(dict(channel='irc', server=route['server'],
@@ -88,7 +89,7 @@ def _retain_read_requirement(owner):
 # Example: publication rejects a provider result after input, policy or route changes.
 def _publish_requirements(current, result, request):
     import janus
-    from host_dispatch_config import encode, record, Symbol
+    from host_records import encode, record, Symbol
     assessment = record('RequirementAssessment', Symbol(result['status']), Symbol(result['reason']))
     response = janus.query_once('with_mutex(omegaclaw_dispatch, (' + _PREPARATION_CONTEXT + ',' +
         _REQUIREMENTS_CONTEXT + r''', sread(ExpectedOwner, _Expected), _Owner == _Expected,
@@ -141,8 +142,8 @@ def queue_response_preparation(provider, request, observations, destination, req
     Capture suppresses an answer already accepted and consumed for the same
     task/input/evidence. Queuing alone never retries or sends a command.
     """
-    from host_dispatch_config import (ConfigError, destination_metadata,
-                                      identifier, validate_send_text, encode)
+    from host_dispatch_config import destination_metadata
+    from host_records import ConfigError, identifier, validate_send_text, encode
     global _pending_response
     _pending_response = None
     try:
@@ -220,7 +221,7 @@ def _read_plan_context():
 def prepare_automatic_read_plan():
     import janus
     from uuid import uuid4
-    from host_dispatch_config import encode
+    from host_records import encode
     global _read_plan_attempt
     current = _read_plan_context()
     if not current.get('truth', False):
@@ -312,7 +313,8 @@ def _queue_automatic_response():
 # Example: uncertain intent produces one bounded question through normal send admission.
 def _prepare_requirement_clarification(current, request, destination):
     import janus
-    from host_dispatch_config import binding, encode, record
+    from host_dispatch_config import binding
+    from host_records import encode, record
     global _automatic_attempt
     attempt = _answer_key(current['Owner'], request, [], destination)
     if attempt == _automatic_attempt:
@@ -350,7 +352,8 @@ def send_observation_channel(destination):
 
 def supported_irc_destination(destination):
     """Validate canonical observation identity without consulting a live socket."""
-    from host_dispatch_config import ConfigError, destination_metadata
+    from host_dispatch_config import destination_metadata
+    from host_records import ConfigError
     try:
         if type(destination) is not str:
             return 0
@@ -381,7 +384,8 @@ def _prepare_pending_response():
     if pending is None:
         return
     import janus
-    from host_dispatch_config import binding, encode
+    from host_dispatch_config import binding
+    from host_records import encode
     provider, request, observations, destination, owner, contract, readiness, answer_key = pending
     captured = janus.query_once(
         'mm_response_capture(Owner, Contract, Context, ContextSource, Snapshot, Epoch, Answered)',
@@ -409,7 +413,7 @@ def _read_observations(context, observations):
     them, belonging to the current task. Never accept these records from a model.
     Only successful reads are evidence for this bounded inspection/answer slice.
     """
-    from host_dispatch_config import ConfigError, identifier
+    from host_records import ConfigError, identifier
 
     def shape(value, tag, size):
         if type(value) is not list or len(value) != size or value[0] != tag:
@@ -458,8 +462,8 @@ def prepare_response(provider, request, context, observations, *, requirements=N
     or complete tasks. The trusted queue/capture path above calls this helper
     before exposing a cycle-owned command to ordinary gated selection.
     """
-    from host_dispatch_config import (ConfigError, MAX_SEND_TEXT_CHARS, Symbol, encode, identifier,
-                                      record, unique_object, validate_send_text)
+    from host_records import (ConfigError, MAX_SEND_TEXT_CHARS, Symbol, encode, identifier,
+                              record, unique_object, validate_send_text)
 
     def no_action(reason):
         return encode(record("ResponseNoAction", Symbol(reason)))
@@ -539,7 +543,7 @@ def new_session():
 # Example: ./notes.txt resolves against Core's working directory, never by basename search.
 def resolve_read_reference(reference):
     import os
-    from host_dispatch_config import ConfigError, encode, identifier
+    from host_records import ConfigError, encode, identifier
     try:
         identifier(reference)
         path = os.path.abspath(reference)
@@ -587,7 +591,7 @@ def admit_read_plan(plan_id, steps_source):
     Future installation and dispatch must revalidate current policy/ownership.
     """
     import janus
-    from host_dispatch_config import ConfigError, encode, identifier
+    from host_records import ConfigError, encode, identifier
     try:
         identifier(plan_id)
         if type(steps_source) is not str or len(steps_source.encode('utf-8')) > 32768:
@@ -667,7 +671,7 @@ with_mutex(omegaclaw_dispatch, (
 def begin_continuation(plan_id, steps_source):
     """Trusted safe point used by the admitted-installation transaction."""
     import janus
-    from host_dispatch_config import ConfigError, encode, identifier
+    from host_records import ConfigError, encode, identifier
     try:
         identifier(plan_id)
         if type(steps_source) is not str or len(steps_source.encode('utf-8')) > 32768:

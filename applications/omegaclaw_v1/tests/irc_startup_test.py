@@ -1,6 +1,7 @@
 """IRC startup profile validation without sockets, providers or policy mutation."""
 import copy
 import importlib.util
+import sys
 import io
 import json
 from pathlib import Path
@@ -10,6 +11,7 @@ from contextlib import redirect_stdout
 from unittest.mock import Mock, patch
 
 APP = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(APP / 'host'))
 spec = importlib.util.spec_from_file_location('host_dispatch_config', APP / 'host' / 'host_dispatch_config.py')
 host = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(host)
