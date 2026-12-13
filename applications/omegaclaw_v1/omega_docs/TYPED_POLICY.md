@@ -55,7 +55,7 @@ Empty, numeric and expression frame IDs are rejected. Skills, permissions,
 resource names, units, and destinations remain nonempty strings. The JSON host
 configuration continues to encode text IDs; trusted native bindings can preserve
 Core's symbolic IDs without rewriting host frames. Collections contain at most 128
-entries. Duplicate allowlist entries or duplicate resource names are malformed.
+entries, except constraint (rule) lists, which contain at most 64. Duplicate allowlist entries or duplicate resource names are malformed.
 Budgets and costs must be numbers in `[0, 9007199254740991]`; booleans and numeric
 strings are rejected. A budget status is exactly `Open`, `Closed`, or `Exhausted`.
 

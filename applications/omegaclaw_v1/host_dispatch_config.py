@@ -59,9 +59,9 @@ def quantity(value):
     return value
 
 
-def items(value):
-    if not isinstance(value, list) or len(value) > 128:
-        raise ConfigError("expected a list of at most 128 entries")
+def items(value, limit=128):
+    if not isinstance(value, list) or len(value) > limit:
+        raise ConfigError(f"expected a list of at most {limit} entries")
     return value
 
 
@@ -101,7 +101,7 @@ def scope(value, target):
                   record("skills", identifiers(value["skills"])),
                   record("permissions", identifiers(value["permissions"])),
                   record("egress", identifiers(value["egress"])),
-                  record("constraints", [constraint(c) for c in items(value["constraints"])]),
+                  record("constraints", [constraint(c) for c in items(value["constraints"], 64)]),
                   record("budgets", budgets))
 
 

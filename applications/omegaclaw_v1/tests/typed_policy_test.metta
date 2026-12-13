@@ -70,6 +70,15 @@
 !(test (tpList ids ("read-file" "read-file")) False)
 !(test (tpList ids "not a list") False)
 
+;; A policy set holds at most 64 rules; other collections keep the 128 cap.
+(= (repeatEntry $entry $count)
+   (if (<= $count 0) () (cons-atom $entry (repeatEntry $entry (- $count 1)))))
+
+!(test (tpListCapacity constraints) 64)
+!(test (tpListCapacity ids) 128)
+!(test (tpList constraints (repeatEntry (DenySkill "shell") 64)) True)
+!(test (tpList constraints (repeatEntry (DenySkill "shell") 65)) False)
+
 ;; Native Core symbols remain distinct from text IDs; only frame targets gain
 ;; this compatibility. Skills and permissions must still be explicit strings.
 (= (nativeFrameOperation $id)

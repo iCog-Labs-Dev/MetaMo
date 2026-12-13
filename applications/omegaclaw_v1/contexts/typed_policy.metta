@@ -95,7 +95,15 @@
       ($_ False))))
 
 
-(= (tpList $kind $items) (tpListValid $kind $items 128 ()))
+;; Capacity per collection kind. A policy set holds at most 64 rules (the
+;; boundary contract); other collections hold at most 128 entries.
+;; Example: (tpListCapacity constraints) -> 64
+(= (tpListCapacity $kind)
+   (if (== $kind constraints) 64 128))
+
+;; Validate a whole collection; overflow rejects it, never truncates it.
+;; Example: (tpList ids ("files.read")) -> True
+(= (tpList $kind $items) (tpListValid $kind $items (tpListCapacity $kind) ()))
 
 
 (: SessionTargetType Type)

@@ -318,6 +318,15 @@ class HostDispatchConfigTests(unittest.TestCase):
             with self.subTest(version=version), self.assertRaises(config.ConfigError):
                 config.build_config(value)
 
+    def test_policy_set_holds_at_most_64_constraints(self):
+        for name in ("global", "frame"):
+            value = copy.deepcopy(self.value)
+            value[name]["constraints"] = [["DenySkill", "shell"]] * 64
+            config.build_config(value)
+            value[name]["constraints"] = [["DenySkill", "shell"]] * 65
+            with self.subTest(scope=name), self.assertRaises(config.ConfigError):
+                config.build_config(value)
+
     def test_trace_printing_is_optional_and_does_not_change_authority(self):
         native = dict(self.value)
         native.pop('trace_printing', None)
