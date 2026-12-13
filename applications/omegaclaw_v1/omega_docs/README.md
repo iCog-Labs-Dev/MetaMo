@@ -19,6 +19,7 @@ says otherwise.
 | Understand the vocabulary and component roles | [Glossary](OMEGACLAW_GLOSSARY.md) |
 | Set up matching repositories and launch the application | [Workspace setup](DEPENDENCIES.md) and [module loading](COMPOSITION.md) |
 | Configure allowed commands and understand a blocked dispatch | [Command execution](DISPATCH.md) and [policy checks](TYPED_POLICY.md) |
+| Follow one interaction through the host code and its language crossings | [Host interaction map](HOST_INTERACTION.md) |
 | Understand spending and reservations | [Command budgets](BUDGET_ACCOUNTING.md) |
 | Follow a task through completion, cancellation, or replacement | [Commitments](COMMITMENTS.md) |
 | Handle a missing file, correction, retry, or uncertain read | [Continuation](CONTINUATION.md) |

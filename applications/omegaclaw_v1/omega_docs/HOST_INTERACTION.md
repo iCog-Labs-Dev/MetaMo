@@ -1,0 +1,124 @@
+# How one interaction crosses the host code
+
+This map follows one user message from the transport to task completion. For
+each phase it names the entry point, the owning file, the languages crossed and
+the state written. It also lists every Python/Prolog crossing in the host code
+and the mutable state each phase owns. Use it to plan host refactoring; it
+describes the code as of 13 December 2026.
+
+Paths are relative to `MetaMo/applications/omegaclaw_v1/`. "Core" means
+`repos/OmegaClaw-Core/`.
+
+## Phases
+
+| # | Phase | Entry point | Owner | Crossings | State written |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Startup | `run.metta` → `initMetaMoDispatch`, `initializeHostStartup` | `host_startup.metta`, `dispatch.metta`, `host_dispatch_config.py` | MeTTa → Python (`configure_startup`) → Prolog (`mm_dispatch_register`, `mm_dispatch_set_policies`, `mm_completion_install`) and back into MeTTa (`tpScopeValid`, `tpOperationValid`) | Prolog `mm_dispatch_*`, `mm_completion_policy`; Core loop hooks |
+| 1 | Ingress | Core loop → `coreLoopIngestReceived` → `ingestHostMessage` | `host_ingress.metta`, `host_ingress.py` | MeTTa → Python (`ingest_transport`) → Prolog mutex → MeTTa (`hostIngressDecision`, `hostIngressApply`) | `&last-host-input`, `&host-response-input`, `&host-transport-input`, frame state via Core |
+| 2 | Prepare | Core loop → `prepareHostStartup` | `host_startup.metta`, `host_dispatch_config.py`, `commitments.pl` | MeTTa → Python (`complete_host_frame`, `admit_startup_commitment`, `provision_admitted_task`) → Prolog (`mm_commitment_*`, `mm_dispatch_task_owner`) | `&new-msg-flag`, `&last-host-*`, commitment ledger, task policies |
+| 3 | Context and selection | Core loop → `metaMoContext` → `captureCandidateOperations` → `captureHostOperations` | `bridge.metta`, `operation_selection.metta`, `host_operations.py`, `host_requirements.py` | MeTTa → Python (`capture`) → provider calls (requirements, reply preparation) and Prolog (`mm_dispatch_resolve`, `coreDispatchCapture`) → MeTTa (`frameStateForMetaMo`) | `&operation-context`, `&prepared-host-operation`, `&host-task-requirements`, `&selected-host-operation`, `&selected-operation-decision` |
+| 3a | Read plans | `prepareAutomaticReadPlan`, `hostAdmitContinuation` | `dispatch.metta`, `host_continuation.metta`, `host_operations.py` | MeTTa → Python (`prepare_automatic_read_plan`, `admit_read_plan`) → provider → Prolog mutex → MeTTa (`continuationAdmitReads`) | `&host-continuation`, continuation views |
+| 4 | Command source | Core loop → `selectedHostCommandPlan` | `operation_selection.metta` | none | none |
+| 5 | Dispatch | Core loop → `selectedHostTicket`, `dispatchSelectedHostCommand` → Core `coreDispatchCommand` | `operation_selection.metta`, `dispatch.pl`, Core `src/dispatch.pl` | MeTTa → Prolog (dispatch mutex, gates) → Python (`irc_route_snapshot`, `acquire_irc_route`, `release_irc_route`) → Core handler | Core ticket ledger, budget reservations |
+| 6 | Outcome | dispatch callback → `ingestOperationOutcome`; `observeHostUncertainty` | `operation_selection.metta`, `host_operations.py` | MeTTa → Python (`observe_pending_invocation`) → Prolog (`oc_dispatch_result`) → MeTTa | `&last-operation-outcome`, `&operation-feedback`, `&recovery-view` |
+| 7 | Feedback and completion | `applyOperationOutcome`, `completeHostConversation` | `operation_selection.metta`, `host_completion.metta`, `dispatch.pl`, `commitments.pl` | MeTTa ↔ Prolog | commitment ledger, `&task-execution-observed` |
+| 8 | Continuation and correction | `prepareAutomaticContinuationResume`, `hostResumeContinuation`, `hostInstallAdmittedContinuation` | `dispatch.metta`, `host_continuation.metta`, `host_operations.py` | MeTTa → Python (`admit_correction`, `resume_continuation`, `install_admitted_continuation`) → Prolog mutex → MeTTa | `&host-continuation`, `&continuation-*` |
+
+Phases 1–7 run once per Core loop iteration; phase 0 runs once per process.
+
+## Python/Prolog crossings
+
+Baseline: 35 `janus.query_once` calls carrying about 275 lines of embedded
+Prolog, and 3 `py_call`s from `dispatch.pl`. Classification:
+
+- **Keep**: the crossing needs Python (provider, socket, JSON, storage).
+- **Prolog**: move the embedded query into a named predicate in a `.pl` file.
+- **MeTTa**: the Python function only validates input and forwards; call the
+  Prolog/MeTTa path directly from MeTTa.
+- **Provider**: lock → release → provider call → relock and recheck; becomes one
+  Prolog predicate with a single `py_call` to the provider.
+
+### `host_operations.py`
+
+| Function | Janus calls | What it does | Class |
+| --- | --- | --- | --- |
+| `capture` | 1 | Resolves bindings and captures tickets under the dispatch mutex | Prolog |
+| `admit_read_plan` | 1 | Checks a read plan against the live catalog | MeTTa |
+| `admit_correction` | 1 | Re-admits a recorded correction | MeTTa |
+| `resume_continuation` | 1 | Resumes an admitted correction | MeTTa |
+| `begin_continuation` | 1 | Starts a continuation in the session | MeTTa |
+| `install_admitted_continuation` | 1 | Installs an admitted plan for its context | MeTTa |
+| `observe_pending_invocation` | 1 | Ingests Core's retained uncertain result | MeTTa |
+| `_retain_read_requirement` | 1 | Records `Files` in the requirements state | Prolog |
+| `_publish_requirements` | 1 | Publishes a classification after a provider call | Provider |
+| `queue_response_preparation` | 3 | Queues a reply request with its owner | Prolog (Python keeps argument validation) |
+| `_read_plan_context`, `prepare_automatic_read_plan` | 2 | Extracts a read plan with a provider and installs it | Provider |
+| `_queue_continuation_response`, `_queue_automatic_response` | 2 | Queues reply preparation | Provider |
+| `_prepare_requirement_clarification` | 3 | Prepares a clarification question | Provider |
+| `_prepare_pending_response` | 2 | Prepares a reply and publishes it | Provider |
+
+### `host_dispatch_config.py`
+
+| Function | Janus calls | What it does | Class |
+| --- | --- | --- | --- |
+| `provision_startup`, `provision`, `provision_idle`, `clear_task_policy` | 7 | Installs parsed configuration into the Prolog catalog | Prolog (Python keeps JSON parsing) |
+| `complete_host_frame` | 1 | Completes the frame of a finished commitment | MeTTa |
+| `admit_startup_commitment` | 1 | Opens a commitment for an admitted frame | MeTTa |
+| `provision_admitted_task` | 1 | Installs task policies for the open commitment | MeTTa |
+
+### `host_ingress.py`
+
+| Function | Janus calls | What it does | Class |
+| --- | --- | --- | --- |
+| `ingest` | 1 | Applies the ingress decision for normalized input | MeTTa (Python keeps transport normalization) |
+| `correct` | 1 | Correlates a correction with the current frame | MeTTa |
+| `apply_transition` | 1 | Applies a commitment transition | Prolog |
+| `mutate` | 1 | Runs a handler under the dispatch mutex | Prolog |
+
+### `dispatch.pl`
+
+| Call | What it does | Class |
+| --- | --- | --- |
+| `py_call(host_operations:irc_route_snapshot())` | Reads the live IRC route | Keep (socket state lives in Core `channels/irc.py`) |
+| `py_call(host_operations:acquire_irc_route())` | Holds the route during a send | Keep |
+| `py_call(host_operations:release_irc_route())` | Releases the route | Keep |
+
+The three route calls can target Core's `irc` module directly, which removes
+the `host_operations` wrappers but not the crossing.
+
+## Mutable state
+
+### Reset at session start (`initOperationSession`)
+
+`&operation-context`, `&selected-host-operation`, `&selected-operation-decision`,
+`&selected-operation-commitment`, `&selected-signal-owner`,
+`&last-operation-outcome`, `&prepared-host-operation`, `&host-response-input`,
+`&host-transport-input`, `&host-task-requirements`,
+`&host-clarification-question`, `&selected-answer-key`,
+`&answered-operation-key`, `&applied-operation-decision`,
+`&operation-failure-streak`, `&host-recovery`, `&recovery-view`,
+`&operation-feedback`, `&task-execution-observed`, `&host-continuation` and the
+`&continuation-*` states.
+
+### Reset every cycle (`beginOperationCycleForFrame`)
+
+`&selected-host-operation`, `&selected-operation-decision`,
+`&selected-clarification-recovery`; `&operation-context` advances its cycle.
+
+### Written by more than one language
+
+| State | Writers | Note |
+| --- | --- | --- |
+| `&prepared-host-operation` | `operation_selection.metta`, `host_continuation.metta`, `dispatch.pl`, `host_ingress.py` | Four writers in three languages; give it one owner |
+| `&host-task-requirements` | `operation_selection.metta`, `host_operations.py` | Python writes through Janus |
+| `&host-response-input`, `&host-transport-input` | `operation_selection.metta`, `host_ingress.py` | Python writes through Janus |
+| `&selected-host-operation` | `operation_selection.metta`, `bridge.metta` | Both MeTTa |
+
+### Prolog-owned state
+
+| Facts | Owner | Reset |
+| --- | --- | --- |
+| `mm_dispatch_binding/3`, `mm_dispatch_policies/2`, `mm_dispatch_owner/1` | `dispatch.pl` | Replaced on provisioning; cleared by `clear_task_policy` |
+| `mm_completion_policy/2` | `dispatch.pl` | Replaced on provisioning |
+| `mm_commitment/5`, `mm_commitment_current/1` | `commitments.pl` | Explicit commitment events only |
+| `mm_maintenance_*` | `host_maintenance.pl` | Per maintenance job and session |
