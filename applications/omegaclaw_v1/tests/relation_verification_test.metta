@@ -245,3 +245,39 @@
 
 !(test (relationsNeedVerification (frameStateBoundRelations (cfv2-get-relations-with-evidence "same-a")))
     False)
+
+;; ---------------------------------------------------------------------------
+;; Remaining cases
+;; ---------------------------------------------------------------------------
+
+!(bind! &frames-before-verification (new-state (get-state &cfv2-active-framespace)))
+
+;; A relation the model was almost sure of is still refuted by the facts.
+!(change-state! &cfv2-relational-space
+    ((Relation (FrameID-1 "child") (FrameID-2 "parent") (Class DuplicateOf)
+        (Reason "nearly identical") (Confidence 0.99))))
+
+!(test (hostVerifyRelation (Relation (FrameID-1 "child") (FrameID-2 "parent") (Class DuplicateOf)
+          (Reason "nearly identical") (Confidence 0.99)))
+    (RelationVerified "child" "parent" DuplicateOf Refuted (parent-child)))
+
+!(test (cfv2-get-relation "child") ())
+
+;; An asked question with no answer leaves the relation Unresolved and is never
+;; asked again: the relation is no longer pending verification.
+!(change-state! &cfv2-relational-space
+    ((Relation (FrameID-1 "other") (FrameID-2 "same-a") (Class Supersedes)
+        (Reason "newer request") (Confidence 0.80))))
+
+!(test (verify-relation) (RelationVerified "other" "same-a" Supersedes Unresolved ()))
+
+!(change-state! &relation-question (RelationQuestion "other" "same-a" Supersedes 1 Asked))
+
+!(test (verify-relation) (RelationVerificationSkipped NoPendingRelation))
+
+!(test (get-state &relation-question) (RelationQuestion "other" "same-a" Supersedes 1 Asked))
+
+!(test (cfv2-relation-evidence-status "other" "same-a" Supersedes) Unresolved)
+
+;; No verification, refutation or answer ever merged, removed or rewrote a frame.
+!(test (get-state &cfv2-active-framespace) (get-state &frames-before-verification))

@@ -114,3 +114,33 @@
 !(test (frameRuntimeExecutionObserved (get-state &terminal-snapshot)) "")
 !(test (frameRuntimeTaskOpen (get-state &captured-snapshot)) True)
 !(test (py-call (offline_guard.optional_modules_absent)) 1)
+
+;; Relation verification: each normal publication reflects only accepted evidence,
+;; and an earlier snapshot is never rewritten.
+;; Relations are projected for the current frame.
+!(change-state! &cfv2-current-frame-id (get-state &snapshot-frame))
+
+!(change-state! &cfv2-relational-space
+    ((Relation (FrameID-1 (get-state &snapshot-frame)) (FrameID-2 "neighbour-frame") (Class DuplicateOf)
+        (Reason "same wording") (Confidence 0.90))))
+
+(= (publishedRelationStatus $bundle)
+    (index-atom (index-atom (car-atom (frameBundleRelations $bundle)) 6) 1)
+)
+
+!(bind! &unverified-snapshot (new-state (prepareTaskStateForMetaMo)))
+
+!(test (publishedRelationStatus (get-state &unverified-snapshot)) VerificationRequired)
+
+!(test (cfv2-record-relation-evidence (get-state &snapshot-frame) "neighbour-frame" DuplicateOf 0
+          Refuted host-check (parent-child))
+    (RelationEvidenceRecorded (get-state &snapshot-frame) "neighbour-frame" DuplicateOf Refuted 1))
+
+;; A stale write is rejected and does not reach the next publication.
+!(test (cfv2-record-relation-evidence (get-state &snapshot-frame) "neighbour-frame" DuplicateOf 0
+          Confirmed user (answer))
+    (RelationEvidenceRejected StaleEvidence))
+
+!(test (publishedRelationStatus (prepareTaskStateForMetaMo)) Refuted)
+
+!(test (publishedRelationStatus (get-state &unverified-snapshot)) VerificationRequired)
