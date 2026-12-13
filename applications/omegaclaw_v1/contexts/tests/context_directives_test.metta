@@ -19,7 +19,8 @@
          (id frame-a) (parent ()) UserDirective (status Active)
          (frame-mode Fast) (priority 0.8) (goal-summary goal)
          (history-summary history) (deliverable-summary deliverable)
-         (results-summary results) (budget open-budget)
+         (results-summary results)
+         (budget (ResourceBudget 10 10 units (status Open)))
          (constraints constraints) (certified-method method)))
       (index (active ()) (completed ()))
       (relations ())
@@ -28,7 +29,7 @@
          (task-open True) (task-execution-observed "")
          (active-task-summary task) (last-results-summary "")
          (error "") (wake-loops 0) (next-wake-at 0)
-         (budget-state open-budget)))))
+         (budget-state (ResourceBudget 10 10 units (status Open)))))))
 
 ;; Actual module initialization uses the same fields as emitted v0 directives.
 !(test (lastAttentionDirective) (legacyStartupAttentionDirective))

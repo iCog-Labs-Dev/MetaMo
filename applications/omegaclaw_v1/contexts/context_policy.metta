@@ -76,11 +76,23 @@
    (let $budget (bundle-current-budget-state $bundle)
       (frameBundleBudgetOpenValue $budget)))
 
-(= (frameBundleBudgetOpenValue
-      (ResourceBudget $_ $_ $_ (status $status)))
-   (and (not (== $status Closed))
-        (not (== $status Exhausted))))
-(= (frameBundleBudgetOpenValue open-budget) True)
+;; True only for a positive number. Non-numbers never count as capacity.
+;; Example: (budgetCapacityPositive 5) -> True; (budgetCapacityPositive 0) -> False
+(= (budgetCapacityPositive $value)
+   (if (== (get-type $value) Number) (> $value 0) False))
+
+;; A budget is open only with status `Open` and nonzero output and command
+;; capacity. Unknown statuses and malformed budgets are closed.
+;; Example: (frameBundleBudgetOpenValue (ResourceBudget (max-output-tokens 10)
+;;    (max-command-lines 0) (wake-interval 60) (status Open))) -> False
+(= (frameBundleBudgetOpenValue $budget)
+   (case $budget (
+      ((ResourceBudget (max-output-tokens $tokens) (max-command-lines $lines)
+          (wake-interval $_) (status Open))
+       (and (budgetCapacityPositive $tokens) (budgetCapacityPositive $lines)))
+      ((ResourceBudget $tokens $lines $_ (status Open))
+       (and (budgetCapacityPositive $tokens) (budgetCapacityPositive $lines)))
+      ($_ False))))
 
 ;; Base policy example:
    ;;   `(contextPolicyGate $bundle execute-skill)` returns either

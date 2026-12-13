@@ -55,6 +55,23 @@
 !(test (candidateRegistered none) True)
 !(test (candidateRegistered unknown-candidate) False)
 
+;; Budgets are open only with status Open and nonzero capacity.
+(= (namedBudget $tokens $lines $status)
+   (ResourceBudget (max-output-tokens $tokens) (max-command-lines $lines)
+      (wake-interval 60) (status $status)))
+
+!(test (frameBundleBudgetOpenValue (namedBudget 6000 5 Open)) True)
+!(test (frameBundleBudgetOpenValue (ResourceBudget 10 10 units (status Open))) True)
+!(test (frameBundleBudgetOpenValue (namedBudget 6000 5 Closed)) False)
+!(test (frameBundleBudgetOpenValue (namedBudget 6000 5 Exhausted)) False)
+!(test (frameBundleBudgetOpenValue (namedBudget 6000 5 Unknown)) False)
+!(test (frameBundleBudgetOpenValue (namedBudget 0 5 Open)) False)
+!(test (frameBundleBudgetOpenValue (namedBudget 6000 0 Open)) False)
+!(test (frameBundleBudgetOpenValue (namedBudget 6000 "5" Open)) False)
+!(test (frameBundleBudgetOpenValue open-budget) False)
+!(test (frameBundleBudgetOpenValue ()) False)
+!(test (frameBundleBudgetOpenValue (ResourceBudget (status Open))) False)
+
 ;; Unregistered candidates are rejected before the frame checks run.
 !(test (contextPolicyGate (policyTestBundle) unknown-candidate)
       (GateDecision Rejected InvalidCandidate))
