@@ -422,8 +422,9 @@ def provision_startup(expected_owner=None):
     # The predicate guards the native target, owner and installation with one lock.
     inputs = {'Source': source, 'CompletionSource': completion_policy(config),
               'OwnerSource': expected_owner or ''}
-    query = 'hostInstallStartupConfig(Source, CompletionSource, OwnerSource)'
-    if not janus.query_once(query, inputs).get('truth', False):
+    installed = janus.query_once('hostInstallStartupConfig(Source, CompletionSource, OwnerSource)',
+                                 inputs)
+    if not installed.get('truth', False):
         raise ConfigError('startup policy installation failed or active frame changed')
     _startup_installed = True
     return 1

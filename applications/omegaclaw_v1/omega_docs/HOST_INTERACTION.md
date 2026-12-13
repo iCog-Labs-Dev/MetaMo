@@ -89,6 +89,19 @@ Classification:
 The three route calls go through `host/host_routes.py`, which reads Core's
 `irc` module; that keeps socket access in Python and out of `host_operations`.
 
+## Remaining crossings and why
+
+`tests/host_boundary_test.py` fails if a `host/*.py` file contains Prolog source
+or a Janus call that is not one predicate applied to variables, and prints the
+current counts.
+
+| Caller | Predicates | Why the crossing stays |
+| --- | --- | --- |
+| `host_operations.py` requirements and read-plan paths | `hostRequirementsView`, `hostReadPlanView`, `hostRetainReadRequirement`, `hostPublishRequirements`, `mm_install_read_plan` | A provider call (requirements classification, read-plan extraction) runs between a locked view and a locked publication |
+| `host_operations.py` reply preparation | `hostAutomaticResponseView`, `mm_continuation_response_input`, `mm_response_plan_contract`, `mm_response_conversation_source`, `mm_response_clarification_source`, `mm_response_capture`, `mm_response_publish` | Same: the reply provider runs outside the lock; publication rechecks owner, snapshot and epoch |
+| `host_dispatch_config.py` provisioning | `hostInstallConfig`, `hostStartupFrame`, `hostInstallStartupConfig`, `hostTaskOwnerState`, `hostClearTaskPolicy`, `hostIdleOwner`, `hostInstallIdle`, `hostRevokeIdleMaintenance` | The JSON configuration is parsed and held in Python; installation is a locked Prolog transaction |
+| `host/dispatch.pl` route guard | `py_call` to `host_routes` (3) | IRC socket state lives in Core's Python `channels/irc.py` |
+
 ## Mutable state
 
 ### Reset at session start (`initOperationSession`)
