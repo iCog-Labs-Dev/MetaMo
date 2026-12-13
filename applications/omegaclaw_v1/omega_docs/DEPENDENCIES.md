@@ -8,6 +8,21 @@ required changes were local working-tree files.
 The latest compatibility notes come first. Dated sections preserve the setup and
 test evidence from earlier runs; they are not a clean-install lock file.
 
+**Core overlays committed, 13 December 2026:** the OmegaClaw-Core changes v1
+requires are committed on Core branch `feat/metamo-host-overlays` (head
+`a522fda`), on top of `8cabe49`:
+
+| Commit | Files |
+| --- | --- |
+| `dadd4d7` | `src/dispatch.metta`, `src/dispatch.pl`, `src/loop.metta`, `Autotests/dispatch/` |
+| `64f82b1` | `channels/irc.py`, `channels/local_channel.py`, `src/channels.metta` |
+| `af0816c` | `lib_llm_ext.py`, `src/helper.py`, `src/frame_relation.py`, helper/provider/live Autotests |
+| `a522fda` | `src/context.metta`, `src/memory.metta`, `src/skills.metta` |
+
+Check out that branch in `repos/OmegaClaw-Core`. The branch has no remote yet;
+push it before relying on it from another machine. `memory/history.metta` is a
+runtime session log and is not part of the overlays.
+
 **Shared `norm` restored, 13 December 2026:** `MetaMo/core/helper.metta`
 defines `norm` again. The application-local `helpers.metta` and the seven
 `tests/shared_core/` wrappers that supplied it are removed; the shared core,
