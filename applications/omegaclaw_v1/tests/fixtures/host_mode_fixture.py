@@ -1,5 +1,6 @@
 """Controlled provider responses and file bindings; real host admission/dispatch."""
 import host_dispatch_config as host
+import host_provisioning as provisioning
 import host_config_fixture as files
 _config = None
 
@@ -16,8 +17,8 @@ def provision(frame, denied=False):
 
 # Example: exercise the same startup idle provisioning branch as the live loop.
 def provision_idle(variant="allowed"):
-    host.configure_startup(files.write_idle(variant))
-    host.provision_admitted_task()
+    provisioning.configure_startup(files.write_idle(variant))
+    provisioning.provision_admitted_task()
     return 1
 
 

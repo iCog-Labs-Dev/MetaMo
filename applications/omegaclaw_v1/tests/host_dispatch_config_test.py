@@ -13,6 +13,7 @@ sys.path.insert(0, str(APP / 'host'))
 spec = importlib.util.spec_from_file_location("host_dispatch_config", APP / "host" / "host_dispatch_config.py")
 config = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(config)
+import host_provisioning as provisioning  # noqa: E402
 
 
 class HostDispatchConfigTests(unittest.TestCase):
@@ -125,7 +126,7 @@ class HostDispatchConfigTests(unittest.TestCase):
             path.write_text(json.dumps(dict(self.value, destination=destination)))
             with self.subTest(destination=destination), patch.dict('sys.modules', {'janus': janus}), \
                     self.assertRaises(config.ConfigError):
-                config.provision(str(path))
+                provisioning.provision(str(path))
         janus.query_once.assert_not_called()
 
     def test_irc_derived_identifier_bounds(self):
@@ -142,14 +143,14 @@ class HostDispatchConfigTests(unittest.TestCase):
         path = self.root / 'irc-startup.json'
         destination = dict(channel='irc', recipient='#room', server='irc.example.org', port=6667)
         path.write_text(json.dumps(dict(self.value, destination=destination)))
-        config.configure_startup(str(path))
-        retained = config._startup_config
-        with patch.object(config, '_startup_installed', True):
+        provisioning.configure_startup(str(path))
+        retained = provisioning._startup_config
+        with patch.object(provisioning, '_startup_installed', True):
             path.write_text(json.dumps(dict(self.value, destination=dict(destination, port=True))))
             with self.assertRaises(config.ConfigError):
-                config.configure_startup(str(path))
-            self.assertIs(config._startup_config, retained)
-            self.assertTrue(config._startup_installed)
+                provisioning.configure_startup(str(path))
+            self.assertIs(provisioning._startup_config, retained)
+            self.assertTrue(provisioning._startup_installed)
 
     def test_send_derives_respond_requirements_without_grants(self):
         destination = {"channel": "local", "recipient": "stdout"}
@@ -213,7 +214,7 @@ class HostDispatchConfigTests(unittest.TestCase):
                 with self.subTest(command=command, candidate=candidate), \
                         patch.dict('sys.modules', {'janus': janus}), \
                         self.assertRaises(config.ConfigError):
-                    config.provision(str(path))
+                    provisioning.provision(str(path))
         janus.query_once.assert_not_called()
 
     def test_duplicate_command_across_candidates_is_rejected(self):
@@ -247,22 +248,22 @@ class HostDispatchConfigTests(unittest.TestCase):
             path.write_text(json.dumps(dict(self.value, destination=destination)))
             with patch.dict('sys.modules', {'janus': janus}):
                 with self.subTest(destination=destination), self.assertRaises(config.ConfigError):
-                    config.provision(str(path))
+                    provisioning.provision(str(path))
         janus.query_once.assert_not_called()
 
     def test_startup_retains_valid_destination_after_invalid_reconfiguration(self):
         path = self.root / "destination.json"
         value = dict(self.value, destination={"channel": "local", "recipient": "stdout"})
         path.write_text(json.dumps(value))
-        config.configure_startup(str(path))
-        retained = config._startup_config
+        provisioning.configure_startup(str(path))
+        retained = provisioning._startup_config
         self.assertEqual(retained["destination"], value["destination"])
-        with patch.object(config, '_startup_installed', True):
+        with patch.object(provisioning, '_startup_installed', True):
             path.write_text(json.dumps(dict(value, destination={})))
             with self.assertRaises(config.ConfigError):
-                config.configure_startup(str(path))
-            self.assertIs(config._startup_config, retained)
-            self.assertTrue(config._startup_installed)
+                provisioning.configure_startup(str(path))
+            self.assertIs(provisioning._startup_config, retained)
+            self.assertTrue(provisioning._startup_installed)
 
     def test_duplicate_destination_fields_rejected_from_json(self):
         path = self.root / "destination.json"
@@ -274,23 +275,23 @@ class HostDispatchConfigTests(unittest.TestCase):
     def test_startup_loads_once_and_validates_before_replacement(self):
         path = self.root / "startup.json"
         path.write_text(json.dumps(dict(self.value, frame_id="current-frame")))
-        self.assertEqual(config.configure_startup(str(path)), 1)
-        retained = config._startup_config
+        self.assertEqual(provisioning.configure_startup(str(path)), 1)
+        retained = provisioning._startup_config
         path.write_text('{"invalid":true}')
-        self.assertEqual(config._startup_config, retained)
+        self.assertEqual(provisioning._startup_config, retained)
         with self.assertRaises(config.ConfigError):
-            config.configure_startup(str(path))
-        self.assertIs(config._startup_config, retained)
+            provisioning.configure_startup(str(path))
+        self.assertIs(provisioning._startup_config, retained)
 
     def test_startup_environment_is_explicit_and_optional(self):
         path = self.root / "startup.json"
         path.write_text(json.dumps(self.value))
         with patch.dict('os.environ', {'OMEGACLAW_HOST_CONFIG': str(path)}):
-            self.assertEqual(config.configure_startup(), 1)
-            self.assertEqual(config._startup_config['frame_id'], self.value['frame_id'])
+            self.assertEqual(provisioning.configure_startup(), 1)
+            self.assertEqual(provisioning._startup_config['frame_id'], self.value['frame_id'])
         with patch.dict('os.environ', {}, clear=True):
-            self.assertEqual(config.configure_startup(), 1)
-            self.assertIsNone(config._startup_config)
+            self.assertEqual(provisioning.configure_startup(), 1)
+            self.assertIsNone(provisioning._startup_config)
 
     def test_derive_exact_file_permissions_and_command_cost(self):
         row = config.binding(self.value["commands"][0], "frame-1", [str(self.file)])
@@ -338,11 +339,11 @@ class HostDispatchConfigTests(unittest.TestCase):
         self.assertEqual(config.build_config(native), config.build_config(enabled))
         path = self.root / 'trace.json'
         path.write_text(json.dumps(enabled))
-        config.configure_startup(str(path))
-        self.assertEqual(config.startup_trace_printing(), '(TracePrintConfig True 6000)')
+        provisioning.configure_startup(str(path))
+        self.assertEqual(provisioning.startup_trace_printing(), '(TracePrintConfig True 6000)')
         with patch.dict('os.environ', {}, clear=True):
-            config.configure_startup()
-        self.assertEqual(config.startup_trace_printing(), '(TracePrintConfig False 12000)')
+            provisioning.configure_startup()
+        self.assertEqual(provisioning.startup_trace_printing(), '(TracePrintConfig False 12000)')
 
     def test_trace_printing_rejects_unbounded_or_ambiguous_settings(self):
         invalid = [None, [], True, {'unknown': True}]

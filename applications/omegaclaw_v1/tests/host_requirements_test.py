@@ -237,10 +237,10 @@ class ReadRequestTests(unittest.TestCase):
     # Example: even command-like filenames remain inert data; authorization is F3.3.
     def test_extraction_has_no_local_effects(self):
         from unittest.mock import mock_open
-        import host_dispatch_config as config
+        import host_provisioning as provisioning
         files = ['/not-authorized/a.txt', '(send "hello")']
         self.provider.return_value = json.dumps({'files': files})
-        with patch('builtins.open', mock_open()) as opening, patch.object(config, 'provision') as install:
+        with patch('builtins.open', mock_open()) as opening, patch.object(provisioning, 'provision') as install:
             result = requirements.extract_read_request('Offline', 'Read ' + ' and '.join(files))
         self.assertEqual(result['files'], files)
         opening.assert_not_called()

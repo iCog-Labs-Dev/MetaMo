@@ -40,8 +40,8 @@
 !(initMetaMoDispatch)
 !(py-call (host_config_fixture.setup))
 ;; Startup installer preserves the native symbol target.
-!(py-call (host_dispatch_config.configure_startup (py-call (prepared_response_fixture.configure "allowed"))))
-!(py-call (host_dispatch_config.provision_startup))
+!(py-call (host_provisioning.configure_startup (py-call (prepared_response_fixture.configure "allowed"))))
+!(py-call (host_provisioning.provision_startup))
 !(import! &self (library OmegaClaw-Core channels/irc.py))
 !(import! &self irc_routing_fixture.py)
 !(import! &self irc_submission_fixture.py)

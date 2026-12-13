@@ -49,7 +49,7 @@
 !(initMetaMoDispatch)
 !(import! &self fixtures/continuation_fixture.py)
 !(bind! &config-path (new-state (py-call (continuation_fixture.setup))))
-!(py-call (host_dispatch_config.provision (get-state &config-path)))
+!(py-call (host_provisioning.provision (get-state &config-path)))
 !(initOperationSession)
 !(commitmentFixtureOpen "two-reads" "configured-frame" "Read both requested files")
 !(bind! &read-plan (new-state (sread (py-call (continuation_fixture.plan)))))
@@ -114,7 +114,7 @@
 ;; Each denial tests the real gate against a freshly installed host policy.
 (= (continuationTestAdmissionDenied $scope $variant)
    (progn
-      (py-call (host_dispatch_config.provision (py-call (continuation_fixture.admission_config $scope $variant))))
+      (py-call (host_provisioning.provision (py-call (continuation_fixture.admission_config $scope $variant))))
       (hostAdmitContinuation "denied" (get-state &read-plan))))
 
 !(test (continuationTestAdmissionDenied "global" "permission") (ContinuationRejected PermissionDenied))
@@ -126,7 +126,7 @@
 !(test (continuationTestAdmissionDenied "global" "constraint") (ContinuationRejected ConstraintDenied))
 !(test (continuationTestAdmissionDenied "frame" "constraint") (ContinuationRejected ConstraintDenied))
 !(test (continuationTestAdmissionDenied "frame" "unsupported") (ContinuationRejected UnsupportedOperation))
-!(py-call (host_dispatch_config.provision (get-state &config-path)))
+!(py-call (host_provisioning.provision (get-state &config-path)))
 
 !(change-state! &cfv2-current-frame-id "other-frame")
 !(test (hostAdmitContinuation "wrong-owner" (get-state &read-plan))
@@ -242,7 +242,7 @@
 !(test (policyOutputOperation (motivationContextBlock)) execute-skill)
 !(bind! &blocked-ticket (new-state (coreLoopDispatchBegin)))
 !(bind! &blocked-command (new-state (selectedHostCommand)))
-!(py-call (host_dispatch_config.provision (get-state &config-path)))
+!(py-call (host_provisioning.provision (get-state &config-path)))
 !(test (coreLoopDispatchCommand (get-state &blocked-ticket) (get-state &blocked-command))
    (DispatchResult Blocked StaleSnapshot none))
 !(motivationContextBlock)
@@ -267,7 +267,7 @@
 !(test (policyOutputOperation (motivationContextBlock)) execute-skill)
 !(test (coreLoopDispatchCommand (coreLoopDispatchBegin) (selectedHostCommand))
    (DispatchResult Executed Feasible "observed local file content"))
-!(py-call (host_dispatch_config.provision (py-call (continuation_fixture.deny_second))))
+!(py-call (host_provisioning.provision (py-call (continuation_fixture.deny_second))))
 !(test (policyOutputOperation (motivationContextBlock)) none)
 !(test (tpContains (candidateRejections) (CandidateRejection execute-skill PermissionDenied)) True)
 !(test (selectedHostCommand) ())
@@ -384,7 +384,7 @@
 !(test (hostAdmitCorrection $unparsed-correction) (ContinuationRejected InvalidCorrection))
 
 ;; Restore the second read's grant removed by the preceding denial scenario.
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "ambiguous"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "ambiguous"))))
 !(change-state! &continuation-correction NoContinuationCorrection)
 !(test (hostIngestText
    (py-call (continuation_fixture.correction_message "path"
@@ -429,7 +429,7 @@
 ;; Example: revoking a previously admitted correction rejects its next check.
 (= (continuationTestCorrectionDenied $scope $variant)
    (progn
-      (py-call (host_dispatch_config.provision (py-call (continuation_fixture.admission_config $scope $variant))))
+      (py-call (host_provisioning.provision (py-call (continuation_fixture.admission_config $scope $variant))))
       (continuationTestCorrectionAdmission)))
 
 !(test (continuationTestCorrectionDenied "global" "permission")
@@ -454,7 +454,7 @@
    (CorrectionAdmissionCheck (ContinuationRejected ConstraintDenied) True))
 !(test (continuationTestCorrectionDenied "frame" "unsupported")
    (CorrectionAdmissionCheck (ContinuationRejected UnsupportedOperation) True))
-!(py-call (host_dispatch_config.provision (get-state &config-path)))
+!(py-call (host_provisioning.provision (get-state &config-path)))
 !(py-call (continuation_fixture.duplicate_correction_binding 1))
 !(test (continuationTestCorrectionAdmission)
    (CorrectionAdmissionCheck (ContinuationRejected AmbiguousOperation) True))
@@ -466,7 +466,7 @@
 !(test (get-state &continuation-evidence) (get-state &held-read-evidence))
 !(test (get-state &continuation-plan-revision) 0)
 !(change-state! &continuation-correction (get-state &recorded-correction))
-!(py-call (host_dispatch_config.provision (py-call (continuation_fixture.deny_second))))
+!(py-call (host_provisioning.provision (py-call (continuation_fixture.deny_second))))
 
 ;; A decision captured before replacement cannot admit a correction for the successor.
 !(bind! &old-correction-decision (new-state (hostIngressDecision Correction)))
@@ -616,7 +616,7 @@
 
 ;; F3.5: installation joins fresh admission and safe-point mutation under one lock.
 !(py-call (host_config_fixture.write "ambiguous"))
-!(py-call (host_dispatch_config.provision (get-state &config-path)))
+!(py-call (host_provisioning.provision (get-state &config-path)))
 !(bind! &install-context (new-state (get-state &operation-context)))
 !(bind! &install-owner (new-state (commitmentSnapshot)))
 !(bind! &install-admission (new-state (hostAdmitContinuation "installed-plan" (get-state &read-plan))))
@@ -662,13 +662,13 @@
 !(change-state! &install-admission (hostAdmitContinuation "installed-plan" (get-state &read-plan)))
 
 ;; Revocation after admission fails atomically without replacing the predecessor.
-!(py-call (host_dispatch_config.provision (py-call (continuation_fixture.admission_config "frame" "permission"))))
+!(py-call (host_provisioning.provision (py-call (continuation_fixture.admission_config "frame" "permission"))))
 !(change-state! &install-epoch (commitmentFixtureEpoch))
 !(test (hostInstallAdmittedContinuation (get-state &install-context) (get-state &install-owner)
    (get-state &install-admission)) (ContinuationRejected PermissionDenied))
 !(test (commitmentFixtureEpoch) (get-state &install-epoch))
 !(test (get-state &host-continuation) (get-state &install-before))
-!(py-call (host_dispatch_config.provision (get-state &config-path)))
+!(py-call (host_provisioning.provision (get-state &config-path)))
 !(change-state! &install-epoch (commitmentFixtureEpoch))
 
 ;; Both ordinary selection and uncertain execution block installation without mutation.
@@ -702,7 +702,7 @@
 ;; Catalog order is unrequested, first, second; the admitted request is second, first.
 !(commitmentFixtureApply (quote (CommitmentEvent "f36-replace" "install-task" 0
    (Superseded "selection-task" "Read the second file then the first" "explicit replacement"))))
-!(py-call (host_dispatch_config.provision (py-call (continuation_fixture.with_unrequested_read))))
+!(py-call (host_provisioning.provision (py-call (continuation_fixture.with_unrequested_read))))
 !(bind! &selection-admission (new-state
    (hostAdmitContinuation "selection-plan" (sread (py-call (continuation_fixture.relative_steps))))))
 !(test (hostInstallAdmittedContinuation (get-state &operation-context) (commitmentSnapshot)
@@ -832,7 +832,7 @@
 !(change-state! &config-path (py-call (continuation_fixture.setup)))
 !(change-state! &read-plan (sread (py-call (continuation_fixture.plan))))
 !(test (continuationTestReset) (ContinuationStarted "read-plan"))
-!(py-call (host_dispatch_config.provision (py-call (continuation_fixture.with_unrequested_read))))
+!(py-call (host_provisioning.provision (py-call (continuation_fixture.with_unrequested_read))))
 !(test (policyOutputOperation (motivationContextBlock)) execute-skill)
 !(test (coreLoopDispatchCommand (coreLoopDispatchBegin) (selectedHostCommand))
    (DispatchResult Executed Feasible "observed local file content"))
@@ -872,10 +872,10 @@
 ;; A prior F4.4 success cannot survive binding revocation or a selected invocation.
 ;; Recreate fixture files for the provisioner's regular-file checks; the failed step stays held.
 !(py-call (host_config_fixture.write "ambiguous"))
-!(py-call (host_dispatch_config.provision (get-state &config-path)))
+!(py-call (host_provisioning.provision (get-state &config-path)))
 !(test (continuationTestResume (get-state &resume-admission))
    (ResumeCheck (ContinuationRejected UnsupportedOperation) True))
-!(py-call (host_dispatch_config.provision (py-call (continuation_fixture.with_unrequested_read))))
+!(py-call (host_provisioning.provision (py-call (continuation_fixture.with_unrequested_read))))
 !(change-state! &selected-operation-decision PendingInvocation)
 !(test (continuationTestResume (get-state &resume-admission))
    (ResumeCheck (ContinuationRejected OutstandingInvocation) True))
@@ -1014,7 +1014,7 @@
 !(change-state! &config-path (py-call (continuation_fixture.setup)))
 !(change-state! &read-plan (sread (py-call (continuation_fixture.plan))))
 !(test (continuationTestReset) (ContinuationStarted "read-plan"))
-!(py-call (host_dispatch_config.provision (get-state &config-path)))
+!(py-call (host_provisioning.provision (get-state &config-path)))
 !(motivationContextBlock)
 !(coreLoopDispatchCommand (coreLoopDispatchBegin) (selectedHostCommand))
 !(bind! &native-first-outcome (new-state (get-state &last-operation-outcome)))
@@ -1069,7 +1069,7 @@
 !(change-state! &config-path (py-call (continuation_fixture.setup)))
 !(change-state! &read-plan (sread (py-call (continuation_fixture.plan))))
 !(test (continuationTestReset) (ContinuationStarted "read-plan"))
-!(py-call (host_dispatch_config.provision (get-state &config-path)))
+!(py-call (host_provisioning.provision (get-state &config-path)))
 !(test (index-atom (get-state &continuation-retries) 4) 2)
 !(test (index-atom (get-state &continuation-retries) 5) ((StepRetries "1" 0) (StepRetries "2" 0)))
 
@@ -1135,7 +1135,7 @@
 !(remove-atom &self (ContinuationRetryPolicy 3))
 !(add-atom &self (ContinuationRetryPolicy 2))
 !(py-call (host_config_fixture.write "ambiguous"))
-!(py-call (host_dispatch_config.provision (py-call (continuation_fixture.with_unrequested_read))))
+!(py-call (host_provisioning.provision (py-call (continuation_fixture.with_unrequested_read))))
 !(continuationTestCorrectionPath (sread (py-call (continuation_fixture.correction_path "replacement"))))
 !(test (continuationTestResume (hostAdmitCorrection (hostContinuationCorrection)))
    (ResumeCheck (ContinuationRejected RetryLimitExceeded) True))

@@ -26,14 +26,15 @@ def change_file(available):
 
 def policy(allowed):
     import host_dispatch_config as host
+    import host_provisioning as provisioning
     value = json.loads((OUT / 'host.json').read_text())
     if not allowed:
         value['frame']['permissions'] = ['frames.read']
         value['frame']['skills'] = ['read-file']
     path = OUT / ('allowed.json' if allowed else 'denied.json')
     path.write_text(json.dumps(value, indent=2))
-    host.configure_startup(str(path))
-    return host.provision_startup()
+    provisioning.configure_startup(str(path))
+    return provisioning.provision_startup()
 
 
 def capture(label, stage):

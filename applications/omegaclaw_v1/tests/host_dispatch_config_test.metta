@@ -42,7 +42,7 @@
 !(bind! &missing-ticket (new-state (hostReadTicket)))
 !(test (coreDispatchCommand (get-state &missing-ticket) (get-state &host-read-command))
    (DispatchResult Blocked UnsupportedOperation none))
-!(test (sread (py-call (host_dispatch_config.provision (get-state &host-config-path))))
+!(test (sread (py-call (host_provisioning.provision (get-state &host-config-path))))
    (HostDispatchConfigured "configured-frame" 2))
 
 ;; Exact current-frame aliases share host lookup; another frame retains its own target.
@@ -83,28 +83,28 @@
 
 ;; Atomic reprovision replaces prior bindings and invalidates outstanding work.
 !(bind! &old-ticket (new-state (hostReadTicket)))
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "permission-denied"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "permission-denied"))))
 !(test (coreDispatchCommand (get-state &old-ticket) (get-state &host-read-command))
    (DispatchResult Blocked StaleSnapshot none))
 !(test (coreDispatchCommand (hostReadTicket) (get-state &host-read-command))
    (DispatchResult Blocked PermissionDenied none))
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "global-denied"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "global-denied"))))
 !(test (coreDispatchCommand (hostReadTicket) (get-state &host-read-command))
    (DispatchResult Blocked SkillNotAllowed none))
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "budget-denied"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "budget-denied"))))
 !(test (coreDispatchCommand (hostReadTicket) (get-state &host-read-command))
    (DispatchResult Blocked BudgetExhausted none))
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "constraint-denied"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "constraint-denied"))))
 !(test (coreDispatchCommand (hostReadTicket) (get-state &host-read-command))
    (DispatchResult Blocked ConstraintDenied none))
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "cost-denied"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "cost-denied"))))
 !(test (coreDispatchCommand (hostReadTicket) (get-state &host-read-command))
    (DispatchResult Blocked ConstraintDenied none))
 ;; Invalid configuration preserves the installed restriction.
 !(test (py-call (host_config_fixture.rejects_invalid)) 1)
 !(test (coreDispatchCommand (hostReadTicket) (get-state &host-read-command))
    (DispatchResult Blocked ConstraintDenied none))
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "empty"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "empty"))))
 !(test (coreDispatchCommand (hostReadTicket) (get-state &host-read-command))
    (DispatchResult Blocked UnsupportedOperation none))
 
@@ -142,7 +142,7 @@
 ;; Earlier real invocations consumed two units. Reset only this fixture's meter
 ;; state to isolate the availability cases below; provisioning cannot reset it.
 !(hostBudgetFixturePublish (hostBudgetState 0 0 0 0))
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "allowed"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "allowed"))))
 !(test (budgetAvailability (hostBudgetId Global)) (ResourceBudget "commands" "units" 10 Open))
 !(test (budgetAvailability (hostBudgetId (FrameTarget "configured-frame")))
     (ResourceBudget "commands" "units" 2 Open))
@@ -165,11 +165,11 @@
 !(test (hostBudgetAdmission) (GateDecision Admitted Feasible))
 
 ;; Repeated policy installation and task revocation never replenish accounts.
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "allowed"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "allowed"))))
 !(test (get-state &budget-account-state) (hostBudgetState 7 2 1 0))
 !(hostBudgetFixtureRevoke)
 !(test (get-state &budget-account-state) (hostBudgetState 7 2 1 0))
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "allowed"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "allowed"))))
 !(test (get-state &budget-account-state) (hostBudgetState 7 2 1 0))
 
 ;; Native symbol frame IDs remain distinct from strings. Returning to the old
@@ -180,16 +180,16 @@
     (ResourceBudget "commands" "units" 2 Open))
 !(test (budgetAvailability (hostBudgetId (FrameTarget "frame-next")))
     (BudgetAccountingRejected MissingBudgetAccount))
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "allowed"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "allowed"))))
 !(test (budgetAvailability (hostBudgetId (FrameTarget "configured-frame")))
     (ResourceBudget "commands" "units" 1 Open))
 
 ;; A tighter policy ceiling still wins over accounting availability.
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "budget-denied"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "budget-denied"))))
 !(test (hostBudgetPublishedAmounts)
     ((ResourceBudget "commands" "units" 1 Open) (ResourceBudget "commands" "units" 0 Open)))
 !(test (hostBudgetAdmission) (GateDecision Rejected BudgetExhausted))
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "allowed"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "allowed"))))
 
 ;; Existing reservation records also survive provisioning and reduce admission.
 !(test (hostBudgetFixtureReserve (DispatchTicket "host-budget-reservation")
@@ -203,7 +203,7 @@
         ((AccountCost (hostBudgetId Global) 1)
          (AccountCost (hostBudgetId (FrameTarget "configured-frame")) 1))))
 !(bind! &reserved-host-budget (new-state (get-state &budget-account-state)))
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "allowed"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "allowed"))))
 !(test (get-state &budget-account-state) (get-state &reserved-host-budget))
 !(test (hostBudgetAdmission) (GateDecision Rejected BudgetExhausted))
 !(test (coreDispatchCommand (hostReadTicket) (get-state &host-read-command))
@@ -233,7 +233,7 @@
 !(test (hostBudgetAdmission) (GateDecision Rejected BudgetExhausted))
 !(test (coreDispatchCommand (hostReadTicket) (get-state &host-read-command))
     (DispatchResult Blocked BudgetExhausted none))
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "allowed"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "allowed"))))
 !(test (budgetAvailability (hostBudgetId Global)) (ResourceBudget "commands" "units" 10 Closed))
 
 ;; Missing accounts and corrupt storage cannot fall back to configured limits.
@@ -259,7 +259,7 @@
 
 ;; Raw native constraints must not be lost in compacted prompt summaries.
 !(hostBudgetFixturePublish (hostBudgetState 0 0 0 0))
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "allowed"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "allowed"))))
 !(bind! &native-root-constraints (new-state (get-state &cfv2-global-constraints)))
 !(bind! &native-frame-constraints (new-state (get-state &cfv2-current-constraints)))
 !(bind! &native-source (new-state (get-state &cfv2-current-source)))
@@ -335,7 +335,7 @@
 
 ;; Real production charging: two captured decisions cannot reuse the same balance.
 !(hostBudgetFixturePublish (hostBudgetState 0 0 0 0))
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "allowed"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "allowed"))))
 !(bind! &first-spender (new-state (hostReadTicket)))
 !(bind! &competing-spender (new-state (hostReadTicket)))
 !(test (coreDispatchCommand (get-state &first-spender) (get-state &host-read-command))

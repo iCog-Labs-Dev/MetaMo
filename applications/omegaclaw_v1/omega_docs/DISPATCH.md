@@ -104,7 +104,7 @@ the loop:
 ```metta
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/host_dispatch_config.py))
 !(initMetaMoDispatch)
-!(sread (py-call (host_dispatch_config.provision "/absolute/path/host.json")))
+!(sread (py-call (host_provisioning.provision "/absolute/path/host.json")))
 ```
 
 Provisioning validates the complete configuration and typed records, then

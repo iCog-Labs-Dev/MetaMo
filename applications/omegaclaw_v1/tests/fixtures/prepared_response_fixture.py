@@ -37,8 +37,9 @@ def retain_read():
 
 def provision(variant):
     import host_dispatch_config
-    host_dispatch_config.configure_startup(configure(variant))
-    return host_dispatch_config.provision_startup()
+    import host_provisioning as provisioning
+    provisioning.configure_startup(configure(variant))
+    return provisioning.provision_startup()
 
 
 def calls():

@@ -72,7 +72,7 @@
       (attempted-command ()) Blocked
       (DispatchResult Blocked MissingDecision none)))
 
-!(py-call (host_dispatch_config.provision (get-state &config-path)))
+!(py-call (host_provisioning.provision (get-state &config-path)))
 !(test (policyOutputOperation (motivationContextBlock)) search-knowledge)
 !(test (get-state &operation-context)
    (let (OperationContext $session $_ $_) (get-state &first-context)
@@ -145,14 +145,14 @@
 !(test (py-call (host_config_fixture.revoke_frame_command)) 1)
 !(test (coreLoopDispatchCommand (coreLoopDispatchBegin) (selectedHostCommand))
    (DispatchResult Blocked StaleSnapshot none))
-!(py-call (host_dispatch_config.provision (get-state &config-path)))
+!(py-call (host_provisioning.provision (get-state &config-path)))
 !(test (coreLoopDispatchCommand (coreLoopDispatchBegin) (selectedHostCommand))
    (DispatchResult Blocked StaleSnapshot none))
 
 ;; Mutation after scoring but BEFORE Core begins dispatch cannot refresh the
 ;; ticket. The original pre-scoring ticket must become stale.
 !(test (policyOutputOperation (motivationContextBlock)) search-knowledge)
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "frame-denied"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "frame-denied"))))
 !(test (coreLoopDispatchCommand (coreLoopDispatchBegin) (selectedHostCommand))
    (DispatchResult Blocked StaleSnapshot none))
 !(test (policyOutputOperation (motivationContextBlock)) none)
@@ -172,15 +172,15 @@
 !(test (get-state &error) "")
 
 ;; Prospective command cost is checked before scoring, too.
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "budget-denied"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "budget-denied"))))
 !(test (policyOutputOperation (motivationContextBlock)) none)
 !(test (tpContains (candidateRejections) (CandidateRejection search-knowledge BudgetExhausted)) True)
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "cost-denied"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "cost-denied"))))
 !(test (policyOutputOperation (motivationContextBlock)) none)
 !(test (tpContains (candidateRejections) (CandidateRejection search-knowledge ConstraintDenied)) True)
 
 ;; Configured policies with no supported command bindings are also no-action.
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "empty"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "empty"))))
 !(test (policyOutputOperation (motivationContextBlock)) none)
 !(test (policyOutputFeasibility (get-state &last-meta-mo-policy-output)) Rejected)
 !(test (policyOutputPriority (get-state &last-meta-mo-policy-output)) 0)
@@ -195,7 +195,7 @@
 
 ;; Exercise the other supported handler with its real candidate/scorer and
 ;; exact quoted filename. Availability is covered by the full bridge above.
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "allowed"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "allowed"))))
 !(bind! &file-bundle (new-state (prepareTaskStateForMetaMo)))
 !(bind! &file-rows (new-state (captureCandidateOperations (get-state &file-bundle))))
 !(bind! &file-pruning (new-state (admitCapturedOperations (get-state &file-bundle)
@@ -274,7 +274,7 @@
    (DispatchResult Executed Feasible "returned")) Unobserved)
 
 ;; Multiple exact argument bindings cannot collapse into one candidate score.
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "ambiguous"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "ambiguous"))))
 !(bind! &bundle (new-state (prepareTaskStateForMetaMo)))
 !(test (frameRuntimeOperationFeedback (get-state &bundle)) (OperationFeedback Failure 2))
 !(refreshSignals (get-state &bundle))
@@ -322,7 +322,7 @@
 !(test (continuationOperationRows (frameStateForMetaMo) (get-state &rows)) (get-state &rows))
 
 ;; A distinct invocation returning identical error text still counts once.
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "allowed"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "allowed"))))
 !(test (py-call (host_config_fixture.install_failure_handler)) 1)
 !(bind! &repeat-failure-bundle (new-state (prepareTaskStateForMetaMo)))
 !(test (frameRuntimeOperationFeedback (get-state &repeat-failure-bundle)) (OperationFeedback NoOutcome 2))
@@ -520,7 +520,7 @@
 !(commitmentFixtureOpen "reasoner-owner" "configured-frame" "Inspect evidence input")
 !(initMetaMoDispatch)
 !(bind! &reasoner-host-config (new-state (py-call (host_config_fixture.setup))))
-!(py-call (host_dispatch_config.provision (get-state &reasoner-host-config)))
+!(py-call (host_provisioning.provision (get-state &reasoner-host-config)))
 
 ;; Select an actually admitted read and retain the proposal's exact origin.
 ;; Example: (reasonerHostReadCycle proposal-A) returns a retained Accepted event.
@@ -853,7 +853,7 @@
 !(bind! &reasoner-revoked-event (new-state (reasonerHostReadCycle proposal-C)))
 !(test (retainReasonerProposalSelection (get-state &reasoner-revoked-event))
     (ReasonerProposalLinked (get-state &selected-operation-decision)))
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "permission-denied"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "permission-denied"))))
 !(test (coreLoopDispatchCommand (selectedHostTicket) (selectedHostCommand))
     (DispatchResult Blocked StaleSnapshot none))
 
@@ -900,7 +900,7 @@
 ;; External assessment resolves actual receipts without changing their ungraded audit.
 !(commitmentFixtureReset)
 !(commitmentFixtureOpen "assessment-owner" "configured-frame" "Inspect evidence input")
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "allowed"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "allowed"))))
 !(py-call (host_config_fixture.replace_file_content))
 
 ;; Publish before execution, then observe the real Core callback.
@@ -1064,7 +1064,7 @@
     (reasonerHostReadCycle assessment-blocked (ExpectedOperationResult "changed after invocation"))))
 !(test (retainReasonerProposalSelection (get-state &assessment-blocked))
     (ReasonerProposalLinked (get-state &selected-operation-decision)))
-!(py-call (host_dispatch_config.provision (py-call (host_config_fixture.write "permission-denied"))))
+!(py-call (host_provisioning.provision (py-call (host_config_fixture.write "permission-denied"))))
 !(test (coreLoopDispatchCommand (selectedHostTicket) (selectedHostCommand))
     (DispatchResult Blocked StaleSnapshot none))
 !(test (assessReasonerProposalOutcome (get-state &assessment-blocked)

@@ -40,8 +40,8 @@
 !(initMetaMoDispatch)
 !(py-call (host_config_fixture.setup))
 ;; Startup installer preserves the native symbol target.
-!(py-call (host_dispatch_config.configure_startup (py-call (prepared_response_fixture.configure "allowed"))))
-!(py-call (host_dispatch_config.provision_startup))
+!(py-call (host_provisioning.configure_startup (py-call (prepared_response_fixture.configure "allowed"))))
+!(py-call (host_provisioning.provision_startup))
 !(bind! &read-bundle (new-state (prepareTaskStateForMetaMo)))
 !(retainSelectedOperation execute-skill (captureCandidateOperations (get-state &read-bundle)))
 !(test (coreLoopDispatchCommand (coreLoopDispatchBegin) (selectedHostCommand))

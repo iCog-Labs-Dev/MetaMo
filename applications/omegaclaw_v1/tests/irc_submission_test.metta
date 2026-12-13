@@ -52,7 +52,7 @@
 !(import! &self fixtures/irc_submission_fixture.py)
 !(change-state! &send-test-channel irc)
 !(py-call (irc_routing_fixture.connect "same"))
-!(py-call (host_dispatch_config.provision (py-call (irc_submission_fixture.configure "allowed"))))
+!(py-call (host_provisioning.provision (py-call (irc_submission_fixture.configure "allowed"))))
 ;; A legacy marker from another channel/failed attempt cannot suppress IRC.
 !(change-state! &lastsend "observed reply")
 !(bind! &submission-ticket (new-state (hostSendTicket)))
@@ -92,7 +92,7 @@
 !(test (py-call (irc_routing_fixture.route_lock_available)) 1)
 ;; Three UTF-8 chunks; the second write fails, so the third is never attempted.
 !(py-call (irc_routing_fixture.connect "same"))
-!(py-call (host_dispatch_config.provision (py-call (irc_submission_fixture.configure "long"))))
+!(py-call (host_provisioning.provision (py-call (irc_submission_fixture.configure "long"))))
 !(bind! &long-command (new-state (sread (py-call (irc_submission_fixture.long_command)))))
 !(py-call (irc_submission_fixture.fail_after 1))
 !(bind! &partial-ticket (new-state (hostSendTicket)))
@@ -118,7 +118,7 @@
 !(test (py-call (irc_routing_fixture.writes)) 4)
 ;; After definite non-submission, an explicit new attempt is not marked duplicate.
 !(py-call (irc_routing_fixture.connect "same"))
-!(py-call (host_dispatch_config.provision (py-call (irc_submission_fixture.configure "allowed"))))
+!(py-call (host_provisioning.provision (py-call (irc_submission_fixture.configure "allowed"))))
 !(test (coreDispatchCommand (hostSendTicket) (hostSendCommand))
    (DispatchResult Executed Feasible
       (SendObservation "irc:irc.example.org:6667:#room" (TransportSubmission Submitted Complete 1 1))))

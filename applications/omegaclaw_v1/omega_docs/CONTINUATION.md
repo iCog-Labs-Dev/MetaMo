@@ -314,7 +314,7 @@ After composition/dispatch are loaded and the current frame is admitted:
 1. Initialize Core dispatch and the operation session.
 2. Open the host commitment through the existing trusted commitment API.
 3. Provision exact read-file bindings and complete global/frame policies with
-   `host_dispatch_config.provision`.
+   `host_provisioning.provision`.
 4. Before the first motivational cycle, install the explicit plan:
 
 ```metta

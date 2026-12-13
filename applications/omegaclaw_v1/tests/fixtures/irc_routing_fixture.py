@@ -44,12 +44,13 @@ def writes():
 def provision():
     import host_config_fixture
     import host_dispatch_config
+    import host_provisioning as provisioning
     path = Path(host_config_fixture.write_irc('allowed'))
     config = json.loads(path.read_text())
     config['commands'] = [row for row in config['commands'] if row['skill'] != 'send']
     path.write_text(json.dumps(config))
-    host_dispatch_config.configure_startup(str(path))
-    return host_dispatch_config.provision_startup()
+    provisioning.configure_startup(str(path))
+    return provisioning.provision_startup()
 
 
 def queue(mode='answer'):

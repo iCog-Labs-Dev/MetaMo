@@ -192,7 +192,7 @@ def _queue_continuation_response(destination):
 # Example: an admitted explanation request queues once; idle capture does not retry.
 def _queue_automatic_response():
     import janus
-    from host_dispatch_config import response_destination
+    from host_provisioning import response_destination
     global _automatic_attempt
     destination = response_destination()
     if destination is None or _pending_response is not None:

@@ -49,6 +49,7 @@ def start(channel):
 def provision(variant):
     import host_config_fixture as files
     import host_dispatch_config as host
+    import host_provisioning as provisioning
     path = Path(files.write_irc('allowed') if _channel == 'irc' else files.write_clarification('allowed'))
     value = json.loads(path.read_text())
     # Reply text comes only from preparation. Keep an explicit clarification.
@@ -58,8 +59,8 @@ def provision(variant):
         assert variant in ('global', 'frame')
         value[variant]['egress'] = []
     path.write_text(json.dumps(value))
-    host.configure_startup(str(path))
-    host.provision_startup()
+    provisioning.configure_startup(str(path))
+    provisioning.provision_startup()
     return 1
 
 

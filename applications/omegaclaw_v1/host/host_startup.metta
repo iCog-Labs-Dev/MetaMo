@@ -1,5 +1,5 @@
 ;; Trusted startup only; no configuration API is registered as a command skill.
-!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_dispatch_config.py))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_provisioning.py))
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/host_ingress))
 !(bind! &last-host-commitment-admission (new-state ()))
 !(bind! &last-host-frame-completion (new-state ()))
@@ -11,7 +11,7 @@
       (change-state! &last-host-frame-completion (completeHostFrame))
       (change-state! &last-host-commitment-admission (admitHostCommitment))
       (change-state! &last-host-task-provisioning
-         (sread (py-call (host_dispatch_config.provision_admitted_task))))
+         (sread (py-call (host_provisioning.provision_admitted_task))))
       (refreshTaskCommitment)
       1)
 )
@@ -37,8 +37,8 @@
 ;; Example: (initializeHostStartup) -> True for a valid or disabled selection.
 (= (initializeHostStartup)
    (progn
-      (py-call (host_dispatch_config.configure_startup))
-      (configureTracePrinting (sread (py-call (host_dispatch_config.startup_trace_printing))))
+      (py-call (host_provisioning.configure_startup))
+      (configureTracePrinting (sread (py-call (host_provisioning.startup_trace_printing))))
       (case (initializeHostReasoner) (
          (True
             (progn

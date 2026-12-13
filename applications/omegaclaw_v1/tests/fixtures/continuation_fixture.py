@@ -1,6 +1,7 @@
 """Two explicit real Core file reads with normal production host bindings."""
 import json
 import host_dispatch_config as host
+import host_provisioning as provisioning
 import host_config_fixture as files
 import host_requirements
 
@@ -343,8 +344,8 @@ def enable_answers(mode='answer'):
     path = _config_path + '.answers.json'
     from pathlib import Path
     Path(path).write_text(json.dumps(data), encoding='utf-8')
-    host.configure_startup(path)
-    host.provision_startup()
+    provisioning.configure_startup(path)
+    provisioning.provision_startup()
     lib_llm_ext.PROMPT_DELIMITER = ':-:-:-:'
     lib_llm_ext.callProvider = answer_provider
     return 1

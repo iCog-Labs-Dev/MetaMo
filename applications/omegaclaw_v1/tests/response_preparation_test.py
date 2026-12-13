@@ -14,6 +14,7 @@ import host_operations as host
 import host_preparation as preparation
 import host_routes as routes
 import host_dispatch_config as config
+import host_provisioning as provisioning
 
 
 def read_outcome(cycle=1, text='observed file content'):
@@ -47,7 +48,7 @@ class ResponsePreparationTests(unittest.TestCase):
         patches.start()
         self.addCleanup(patches.stop)
         # Preparation must not provision a binding or use the dispatch ledger.
-        installer = patch.object(config, 'provision', side_effect=AssertionError('unexpected install'))
+        installer = patch.object(provisioning, 'provision', side_effect=AssertionError('unexpected install'))
         installer.start()
         self.addCleanup(installer.stop)
 

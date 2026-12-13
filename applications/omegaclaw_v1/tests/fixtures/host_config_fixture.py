@@ -221,8 +221,9 @@ def empty_file():
 
 def rejects_invalid():
     import host_dispatch_config
+    import host_provisioning as provisioning
     try:
-        host_dispatch_config.provision(write("invalid"))
+        provisioning.provision(write("invalid"))
     except host_dispatch_config.ConfigError:
         return 1
     return 0

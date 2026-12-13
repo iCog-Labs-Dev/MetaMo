@@ -7,6 +7,7 @@ from pathlib import Path
 def configure(variant='allowed'):
     import host_config_fixture as files
     import host_dispatch_config as host
+    import host_provisioning as provisioning
     profile = Path(__file__).resolve().parents[2] / 'host' / 'host_dispatch.irc.example.json'
     config = json.loads(profile.read_text())
     if variant == 'mismatch':
@@ -26,14 +27,15 @@ def configure(variant='allowed'):
     path = Path(files.write_irc('allowed'))
     path.write_text(json.dumps(config))
     os.environ['OMEGACLAW_HOST_CONFIG'] = str(path)
-    return host.configure_startup(str(path))
+    return provisioning.configure_startup(str(path))
 
 
 def reject_mismatch():
     import host_dispatch_config as host
+    import host_provisioning as provisioning
     configure('mismatch')
     try:
-        host.provision_startup()
+        provisioning.provision_startup()
     except host.ConfigError as error:
         return int(str(error).startswith('StartupIrcDestinationMismatch:'))
     return 0

@@ -101,7 +101,7 @@
 !(test (commitmentFixtureOpen "idle-user-task" (get-state &cfv2-current-frame-id) "Inspect the configured documentation")
    (CommitmentOpened "idle-user-task"))
 !(bind! &idle-user-owner (new-state (commitmentSnapshot)))
-!(test (sread (py-call (host_dispatch_config.provision_admitted_task))) (TaskProvisioning Installed))
+!(test (sread (py-call (host_provisioning.provision_admitted_task))) (TaskProvisioning Installed))
 ;; Ordinary task work still passes its own policy gate; it cannot use the session account.
 !(test (coreDispatchCommand (coreDispatchCapture (AdmissionRequest propose-candidate current-frame execute-skill))
    (sread (py-call (host_config_fixture.command))))

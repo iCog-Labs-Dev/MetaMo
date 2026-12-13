@@ -13,9 +13,9 @@ Paths are relative to `MetaMo/applications/omegaclaw_v1/`. "Core" means
 
 | # | Phase | Entry point | Owner | Crossings | State written |
 | --- | --- | --- | --- | --- | --- |
-| 0 | Startup | `run.metta` → `initMetaMoDispatch`, `initializeHostStartup` | `host/host_startup.metta`, `host/dispatch.metta`, `host/host_dispatch_config.py` | MeTTa → Python (`configure_startup`) → Prolog (`mm_dispatch_register`, `mm_dispatch_set_policies`, `mm_completion_install`) and back into MeTTa (`tpScopeValid`, `tpOperationValid`) | Prolog `mm_dispatch_*`, `mm_completion_policy`; Core loop hooks |
+| 0 | Startup | `run.metta` → `initMetaMoDispatch`, `initializeHostStartup` | `host/host_startup.metta`, `host/dispatch.metta`, `host/host_provisioning.py` | MeTTa → Python (`configure_startup`) → Prolog (`mm_dispatch_register`, `mm_dispatch_set_policies`, `mm_completion_install`) and back into MeTTa (`tpScopeValid`, `tpOperationValid`) | Prolog `mm_dispatch_*`, `mm_completion_policy`; Core loop hooks |
 | 1 | Ingress | Core loop → `coreLoopIngestReceived` → `ingestHostMessage` | `host/host_ingress.metta`, `host/host_ingress.py`, `host/host_ingress.pl` | MeTTa → Python (`parse_transport`, text parsing only); MeTTa → Prolog (`hostIngressRoute`, dispatch mutex) → MeTTa (`hostIngressDecision`, `hostIngressApply`) | `&last-host-input`, `&host-response-input`, `&host-transport-input`, frame state via Core |
-| 2 | Prepare | Core loop → `prepareHostStartup` | `host/host_startup.metta`, `host/host_dispatch_config.py`, `host/commitments.pl` | MeTTa → Prolog (`completeHostFrame`, `admitHostCommitment`); MeTTa → Python (`provision_admitted_task`) → Prolog (`mm_dispatch_task_owner`) | `&new-msg-flag`, `&last-host-*`, commitment ledger, task policies |
+| 2 | Prepare | Core loop → `prepareHostStartup` | `host/host_startup.metta`, `host/host_provisioning.py`, `host/commitments.pl` | MeTTa → Prolog (`completeHostFrame`, `admitHostCommitment`); MeTTa → Python (`provision_admitted_task`) → Prolog (`mm_dispatch_task_owner`) | `&new-msg-flag`, `&last-host-*`, commitment ledger, task policies |
 | 3 | Context and selection | Core loop → `metaMoContext` → `captureCandidateOperations` → `captureHostOperations` | `bridge.metta`, `host/operation_selection.metta`, `host/host_operations.py`, `host/host_requirements.py` | MeTTa → Python (`capture`) → provider calls (requirements, reply preparation) and Prolog (`mm_dispatch_resolve`, `coreDispatchCapture`) → MeTTa (`frameStateForMetaMo`) | `&operation-context`, `&prepared-host-operation`, `&host-task-requirements`, `&selected-host-operation`, `&selected-operation-decision` |
 | 3a | Read plans | `prepareAutomaticReadPlan`, `hostAdmitContinuation` | `host/dispatch.metta`, `host/host_continuation.metta`, `host/host_operations.py` | MeTTa → Python (`prepare_automatic_read_plan`, `admit_read_plan`) → provider → Prolog mutex → MeTTa (`continuationAdmitReads`) | `&host-continuation`, continuation views |
 | 4 | Command source | Core loop → `selectedHostCommandPlan` | `host/operation_selection.metta` | none | none |
@@ -60,7 +60,7 @@ Classification:
 | `_prepare_requirement_clarification` | 3 | Prepares a clarification question | Provider |
 | `_prepare_pending_response` | 2 | Prepares a reply and publishes it | Provider |
 
-### `host/host_dispatch_config.py`
+### `host/host_dispatch_config.py` (provisioning now in `host/host_provisioning.py`)
 
 | Function | Janus calls | What it does | Class |
 | --- | --- | --- | --- |
@@ -99,7 +99,7 @@ current counts.
 | --- | --- | --- |
 | `host_operations.py` requirements and read-plan paths | `hostRequirementsView`, `hostReadPlanView`, `hostRetainReadRequirement`, `hostPublishRequirements`, `mm_install_read_plan` | A provider call (requirements classification, read-plan extraction) runs between a locked view and a locked publication |
 | `host_operations.py` reply preparation | `hostAutomaticResponseView`, `mm_continuation_response_input`, `mm_response_plan_contract`, `mm_response_conversation_source`, `mm_response_clarification_source`, `mm_response_capture`, `mm_response_publish` | Same: the reply provider runs outside the lock; publication rechecks owner, snapshot and epoch |
-| `host_dispatch_config.py` provisioning | `hostInstallConfig`, `hostStartupFrame`, `hostInstallStartupConfig`, `hostTaskOwnerState`, `hostClearTaskPolicy`, `hostIdleOwner`, `hostInstallIdle`, `hostRevokeIdleMaintenance` | The JSON configuration is parsed and held in Python; installation is a locked Prolog transaction |
+| `host_provisioning.py` | `hostInstallConfig`, `hostStartupFrame`, `hostInstallStartupConfig`, `hostTaskOwnerState`, `hostClearTaskPolicy`, `hostIdleOwner`, `hostInstallIdle`, `hostRevokeIdleMaintenance` | The JSON configuration is parsed (`host_dispatch_config.py`) and held (`host_provisioning.py`) in Python; installation is a locked Prolog transaction |
 | `host/dispatch.pl` route guard | `py_call` to `host_routes` (3) | IRC socket state lives in Core's Python `channels/irc.py` |
 
 ## Mutable state

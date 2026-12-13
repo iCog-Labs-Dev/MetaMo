@@ -84,6 +84,7 @@ def channel_input(value, index):
 
 def config_variant(variant):
     import host_dispatch_config as host
+    import host_provisioning as provisioning
     config = json.loads((OUTPUT / 'host.json').read_text())
     config = copy.deepcopy(config)
     if variant == 'permission':
@@ -96,8 +97,8 @@ def config_variant(variant):
         raise ValueError(variant)
     path = OUTPUT / ('host-' + variant + '.json')
     path.write_text(json.dumps(config, indent=2))
-    host.configure_startup(str(path))
-    return host.provision_startup()
+    provisioning.configure_startup(str(path))
+    return provisioning.provision_startup()
 
 
 def reopen_memory():
