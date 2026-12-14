@@ -12,7 +12,7 @@
    (hostMaintenanceStatuses hostMaintenanceRun))
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/host/host_episodes.pl)
-   (hostRecordEpisode))
+   (hostRecordEpisode hostFailureCauses))
 ;; Locked preparation views and operation capture; Python calls the views by name.
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/host/host_preparation.pl)

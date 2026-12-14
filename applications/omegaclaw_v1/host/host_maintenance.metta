@@ -20,6 +20,12 @@
 (: ReplayedEpisode (-> String Atom String ReplayedEpisodeType))
 (: EpisodesReplayedType Type)
 (: EpisodesReplayed (-> Expression EpisodesReplayedType))
+(: FailureEvidenceType Type)
+(: FailureEvidence (-> Expression FailureEvidenceType))
+(: FailureCauseType Type)
+(: FailureCause (-> Expression String Number Expression FailureCauseType))
+(: FailureCausesRecordedType Type)
+(: FailureCausesRecorded (-> Expression FailureCausesRecordedType))
 (: MaintenanceQueueResultType Type)
 (: MaintenanceQueued (-> String MaintenanceQueueResultType))
 (: MaintenanceDuplicate (-> String MaintenanceQueueResultType))
@@ -31,6 +37,12 @@
 !(bind! &maintenance-view-hook (new-state ()))
 ;; Long-term store for replayed episode summaries; tests install a local store.
 !(bind! &episode-store (new-state hostEpisodeRemember))
+
+;; This session's recorded failure causes, for the model's context.
+;; Example: (knownFailureCauses) -> ((FailureCause (read-file "a.txt") "FileUnavailable" 2))
+(= (knownFailureCauses)
+    (eval (hostFailureCauses))
+)
 
 ;; Store one summary in long-term memory and return the backend record ID.
 ;; Example: (hostEpisodeRemember "Episode episode-1 ...") -> "3f2c...-uuid"

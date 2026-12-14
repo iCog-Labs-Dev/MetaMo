@@ -61,7 +61,7 @@
 (MaintenanceCapability episode-replay Host (hostMaintenanceRun) Available RequiresConfiguredPendingWork)
 (MaintenanceCapability memory-compression Unassigned () Unavailable MissingBoundedHandler)
 (MaintenanceCapability memory-reencoding Unassigned () Unavailable MissingBoundedHandler)
-(MaintenanceCapability evidence-restructuring Unassigned () Unavailable MissingBoundedHandler)
+(MaintenanceCapability evidence-restructuring Host (hostMaintenanceRun) Available RequiresConfiguredPendingWork)
 (MaintenanceCapability episode-retrieval Core (episodes) PrimitiveOnly UnboundedHistoryScan)
 (MaintenanceCapability memory-query Core (query) PrimitiveOnly RetrievalOnly)
 (MaintenanceCapability memory-store Core (remember) PrimitiveOnly StorageOnly)
@@ -106,6 +106,8 @@
     ((ResourceCost "commands" "units" 1)) RechargeAccounted)
 (MaintenanceOperationContract episode-replay ("maintenance.episode-replay")
     ((ResourceCost "commands" "units" 1)) EpisodesReplayed)
+(MaintenanceOperationContract evidence-restructuring ("maintenance.evidence-restructuring")
+    ((ResourceCost "commands" "units" 1)) FailureCausesRecorded)
 
 ;; Boolean triggers read truth; ratio thresholds use classifier-score units.
 ;; Entry/exit comparisons are inclusive and independent of appraisal weights.

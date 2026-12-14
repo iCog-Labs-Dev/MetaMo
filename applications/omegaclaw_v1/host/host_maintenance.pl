@@ -15,6 +15,7 @@ mm_maintenance_init :-
     assertz(mm_maintenance_handler('memory-rent','Host',mm_maintenance_rent)),
     assertz(mm_maintenance_handler('recharge-accounting','Host',mm_maintenance_recharge)),
     assertz(mm_maintenance_handler('episode-replay','Host',mm_maintenance_replay)),
+    assertz(mm_maintenance_handler('evidence-restructuring','Host',mm_maintenance_restructure)),
     mm_episodes_init,
     eval(['change-state!','&maintenance-view-hook',hostMaintenanceStatuses],_).
 
@@ -141,6 +142,8 @@ mm_maintenance_items_valid('recharge-accounting',[['RechargeRequest',Cycle]]) :-
 mm_maintenance_items_valid('episode-replay',Items) :- !,
     maplist(mm_episode_replay_item,Items), findall(Id,member(['ReplayEpisode',Id],Items),Ids),
     sort(Ids,Unique), same_length(Ids,Unique).
+mm_maintenance_items_valid('evidence-restructuring',Items) :- !,
+    maplist(mm_failure_item,Items).
 mm_maintenance_items_valid(_, _).
 mm_maintenance_charge(['MemoryRentCharge',Id,Units]) :-
     string(Id), string_length(Id,N), between(1,256,N),

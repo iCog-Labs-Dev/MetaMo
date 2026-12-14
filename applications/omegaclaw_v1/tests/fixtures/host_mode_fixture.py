@@ -36,7 +36,7 @@ def provision_variant(frame, variant, operations=None, budgets=None):
     elif variant == 'budget-denied':
         config['frame']['budgets'][0]['available'] = 0
     elif variant not in ('allowed', 'empty', 'interactive', 'maintenance', 'maintenance-denied', 'maintenance-budget',
-                         'maintenance-interactive', 'maintenance-restructure',
+                         'maintenance-interactive', 'maintenance-restructure', 'maintenance-evidence',
                          'maintenance-unpriced', 'maintenance-unpermissioned'):
         raise ValueError('unknown policy variant')
     row = host.binding(config['commands'][0], frame, config['allowed_files'])
@@ -44,7 +44,8 @@ def provision_variant(frame, variant, operations=None, budgets=None):
     row[3][1] = host.record('candidate', host.Symbol('respond'))
     rows = [row]
     if variant.startswith('maintenance'):
-        operation = 'memory-compression' if variant == 'maintenance-restructure' else 'memory-rent'
+        operation = {'maintenance-restructure': 'memory-compression',
+                     'maintenance-evidence': 'evidence-restructuring'}.get(variant, 'memory-rent')
         for scope in ('global', 'frame'):
             config[scope]['skills'].append('host-maintenance')
             config[scope]['permissions'].append('maintenance.' + operation)

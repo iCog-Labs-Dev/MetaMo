@@ -8,7 +8,8 @@
 % Example: dispatcher initialization starts an empty log at episode-1.
 mm_episodes_init :-
     retractall(mm_episode(_,_,_,_,_,_,_)), retractall(mm_episode_replayed(_,_)),
-    retractall(mm_episode_next(_)), assertz(mm_episode_next(1)).
+    retractall(mm_episode_next(_)), assertz(mm_episode_next(1)),
+    retractall(mm_failure_cause(_,_,_,_)).
 
 % Example: hostRecordEpisode(Outcome, ['EpisodeRecorded',"episode-1",'Failure'])
 % for a failed read; maintenance and unobserved outcomes give 'EpisodeIgnored'.
@@ -78,3 +79,43 @@ mm_episode_replay_one(['ReplayEpisode',Id], ['ReplayedEpisode',Id,Ticket,Record]
     eval(['get-state','&episode-store'], Store),
     eval([Store, Text], Record), string(Record), Record \== "",
     assertz(mm_episode_replayed(Id, Record)).
+
+% Rumination evidence restructuring: repeated failures of one command for one
+% reason become a single FailureCause, citing every episode that supports it.
+:- dynamic mm_failure_cause/4.
+
+% Example: two failed reads of "a.txt" with "FileUnavailable" are one cause's evidence.
+mm_failure_evidence(Ids, Session, Command, Reason) :-
+    is_list(Ids), length(Ids, Count), between(2, 16, Count),
+    sort(Ids, Unique), same_length(Ids, Unique),
+    mm_maintenance_owner([Session,_]),
+    maplist(mm_failure_episode(Session, Command, Reason), Ids).
+
+mm_failure_episode(Session, Command, Reason, Id) :-
+    string(Id), mm_episode(Id, Session, _, Command, 'Failure', Reason, _).
+
+% Example: ['FailureEvidence',["episode-1","episode-2"]] is one queued item.
+mm_failure_item(['FailureEvidence',Ids]) :- mm_failure_evidence(Ids, _, _, _).
+
+% Example: a batch of one item -> ['FailureCausesRecorded',[['FailureCause',C,R,2,Ids]]].
+mm_maintenance_restructure(Items, _, ['FailureCausesRecorded',Rows]) :-
+    maplist(mm_failure_restructure_one, Items, Rows).
+
+% Merge new evidence into the existing cause. The count must equal the old count
+% plus the episodes not already cited, or the whole batch changes nothing.
+mm_failure_restructure_one(['FailureEvidence',Ids], ['FailureCause',Command,Reason,Count,All]) :-
+    mm_failure_evidence(Ids, Session, Command, Reason),
+    (retract(mm_failure_cause(Session, Command, Reason, Old)) -> true ; Old = []),
+    subtract(Ids, Old, New),
+    append(Old, New, All), length(All, Count),
+    length(Old, Before), length(New, Added), Count =:= Before + Added,
+    assertz(mm_failure_cause(Session, Command, Reason, All)).
+
+% Example: hostFailureCauses(Rows) lists this session's causes without episode IDs.
+hostFailureCauses(Rows) :-
+    with_mutex(omegaclaw_dispatch,
+        (   nb_current('&operation-context', ['OperationContext',Session,_,_])
+        ->  findall(['FailureCause',Command,Reason,Count],
+                (mm_failure_cause(Session, Command, Reason, Ids), length(Ids, Count)), Rows)
+        ;   Rows = []
+        )).

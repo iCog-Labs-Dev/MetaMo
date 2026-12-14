@@ -233,6 +233,8 @@
             (eval (string-safe (repr (get-state &last-meta-mo-policy-output))))
          " FRAME_REVIEW_HINTS: " (eval (string-safe (repr (lastFrameReviews))))
          " Frame review hints are advisory only. They do not authorize execution, unblock work, or override the selected action or dispatch policy."
+         " KNOWN_FAILURE_CAUSES: " (eval (string-safe (repr (knownFailureCauses))))
+         " Known failure causes list commands that already failed repeatedly for the same reason in this session. Do not repeat them unchanged."
       )))))))
 
 
