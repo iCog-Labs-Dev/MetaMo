@@ -81,13 +81,25 @@
 (= (autonomousCandidateAvailable $name)
    (if (hasErrors) (== $name self-improve) (autonomyPhaseAllows $name)))
 
+;; A prepared host answer decides the candidate before signal-based routing.
+;; A conversational answer outranks an execution-request score: its assessment
+;; already found no tool work, so there is nothing to execute or clarify.
+;; Example: prepared (NoToolEvidenceReady Conversation $task) -> respond only
+(= (preparedResponseKind $bundle)
+   (case ((eval (preparedRequirementClarification))
+          (eval (preparedConversationalResponseReady $bundle))) (
+      ((True $_) Clarification)
+      (($_ True) Conversation)
+      ($_ NoPreparedResponse))))
+
 (= (responseCandidateAvailable $bundle $name)
-   (if (== (eval (preparedRequirementClarification)) True)
-       (== $name ask-clarification)
-   (if (or (directUserResponseNeededForBundle $bundle)
-           (resultQuestionNeedsResponseForBundle $bundle))
-       (== $name respond)
-       (taskResultCandidateAvailable $bundle $name))))
+   (case (preparedResponseKind $bundle) (
+      (Clarification (== $name ask-clarification))
+      (Conversation (== $name respond))
+      ($_ (if (or (directUserResponseNeededForBundle $bundle)
+                  (resultQuestionNeedsResponseForBundle $bundle))
+              (== $name respond)
+              (taskResultCandidateAvailable $bundle $name))))))
 
 (= (taskResultCandidateAvailable $bundle $name)
    (if (taskResultReadyForBundle $bundle)

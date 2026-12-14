@@ -67,6 +67,16 @@
     )
 )
 
+;; A ready prepared answer whose assessment found conversation without tools.
+;; Example: (NoToolEvidenceReady Conversation "hello") readiness -> True
+(= (preparedConversationalResponseReady $bundle)
+    (case (get-state &prepared-host-operation) (
+        ((PreparedHostOperation $_ $_ $_ $_ $_ (NoToolEvidenceReady Conversation $_) $_ $_)
+         (preparedResponseReadyForBundle $bundle))
+        ($_ False)
+    ))
+)
+
 ;; Example: only an owned, current prepared command makes this task ready.
 (= (preparedResponseReadyForBundle $bundle)
     (case (get-state &prepared-host-operation)
