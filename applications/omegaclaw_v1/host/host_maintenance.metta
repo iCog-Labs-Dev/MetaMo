@@ -11,6 +11,15 @@
 (: RechargeRequest (-> Number RechargeRequestType))
 (: RechargeAccountedType Type)
 (: RechargeAccounted (-> Number Number Number Number RechargeAccountedType))
+(: EpisodeRecordType Type)
+(: EpisodeRecorded (-> String Symbol EpisodeRecordType))
+(: EpisodeIgnored EpisodeRecordType)
+(: ReplayEpisodeType Type)
+(: ReplayEpisode (-> String ReplayEpisodeType))
+(: ReplayedEpisodeType Type)
+(: ReplayedEpisode (-> String Atom String ReplayedEpisodeType))
+(: EpisodesReplayedType Type)
+(: EpisodesReplayed (-> Expression EpisodesReplayedType))
 (: MaintenanceQueueResultType Type)
 (: MaintenanceQueued (-> String MaintenanceQueueResultType))
 (: MaintenanceDuplicate (-> String MaintenanceQueueResultType))
@@ -20,6 +29,14 @@
 (: IdleMaintenanceConfigType Type)
 (: IdleMaintenanceConfig (-> Expression Expression Expression IdleMaintenanceConfigType))
 !(bind! &maintenance-view-hook (new-state ()))
+;; Long-term store for replayed episode summaries; tests install a local store.
+!(bind! &episode-store (new-state hostEpisodeRemember))
+
+;; Store one summary in long-term memory and return the backend record ID.
+;; Example: (hostEpisodeRemember "Episode episode-1 ...") -> "3f2c...-uuid"
+(= (hostEpisodeRemember $text)
+    (py-call (lib_chromadb.remember $text (embed $text) (get_time_as_string)))
+)
 
 ;; Idle execution needs a managed publication for this exact session and no current frame.
 ;; Example: a fresh message makes idle maintenance ineligible before a frame is created.

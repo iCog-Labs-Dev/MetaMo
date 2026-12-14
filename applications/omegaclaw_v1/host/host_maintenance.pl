@@ -14,6 +14,8 @@ mm_maintenance_init :-
     retractall(mm_maintenance_used(_,_)),
     assertz(mm_maintenance_handler('memory-rent','Host',mm_maintenance_rent)),
     assertz(mm_maintenance_handler('recharge-accounting','Host',mm_maintenance_recharge)),
+    assertz(mm_maintenance_handler('episode-replay','Host',mm_maintenance_replay)),
+    mm_episodes_init,
     eval(['change-state!','&maintenance-view-hook',hostMaintenanceStatuses],_).
 
 % Example: limits and candidate identity come from registry classes, never queued data.
@@ -116,9 +118,13 @@ mm_maintenance_available(Op, true) :-
 mm_maintenance_available(_, false).
 
 % Example: identical queue delivery is idempotent; changed ownership/payload is rejected.
+% A completed identical batch is a duplicate even when its items are now consumed.
 mm_maintenance_queue(Op,Id,Items,Result) :-
     with_mutex(omegaclaw_dispatch,
-        (mm_maintenance_queue_valid(Op,Id,Items,Owner)
+        (once(mm_maintenance_owner(Owner)), mm_maintenance_done(Op,Id,Original,Actual),
+         Original-Actual == Items-Owner
+         -> Result=['MaintenanceDuplicate',Id]
+         ; mm_maintenance_queue_valid(Op,Id,Items,Owner)
          -> mm_maintenance_enqueue(Op,Id,Items,Owner,Result)
          ; Result=['MaintenanceRejected','InvalidBatch'])).
 mm_maintenance_queue_valid(Op,Id,Items,Owner) :-
@@ -132,6 +138,9 @@ mm_maintenance_items_valid('memory-rent',Items) :- !,
     sort(Ids,Unique), same_length(Ids,Unique).
 mm_maintenance_items_valid('recharge-accounting',[['RechargeRequest',Cycle]]) :- !,
     integer(Cycle), Cycle >= 0.
+mm_maintenance_items_valid('episode-replay',Items) :- !,
+    maplist(mm_episode_replay_item,Items), findall(Id,member(['ReplayEpisode',Id],Items),Ids),
+    sort(Ids,Unique), same_length(Ids,Unique).
 mm_maintenance_items_valid(_, _).
 mm_maintenance_charge(['MemoryRentCharge',Id,Units]) :-
     string(Id), string_length(Id,N), between(1,256,N),

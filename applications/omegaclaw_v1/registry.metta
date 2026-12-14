@@ -58,7 +58,7 @@
 (MaintenanceCapability homeostatic-correction MetaMo (runHomeostasis) BookkeepingOnly BridgeAfterSelfModelUpdate)
 (MaintenanceCapability memory-rent Host (hostMaintenanceRun) Available RequiresConfiguredPendingWork)
 (MaintenanceCapability recharge-accounting Host (hostMaintenanceRun) Available RequiresConfiguredPendingWork)
-(MaintenanceCapability episode-replay Unassigned () Unavailable MissingBoundedReplay)
+(MaintenanceCapability episode-replay Host (hostMaintenanceRun) Available RequiresConfiguredPendingWork)
 (MaintenanceCapability memory-compression Unassigned () Unavailable MissingBoundedHandler)
 (MaintenanceCapability memory-reencoding Unassigned () Unavailable MissingBoundedHandler)
 (MaintenanceCapability evidence-restructuring Unassigned () Unavailable MissingBoundedHandler)
@@ -91,7 +91,7 @@
 (MaintenanceWork motivational-decay BoundedSweep (MaintenanceWorkLimits 22 0 0 1000))
 (MaintenanceWork memory-rent BoundedSweep (MaintenanceWorkLimits 16 0 0 1000))
 (MaintenanceWork recharge-accounting BoundedSweep (MaintenanceWorkLimits 1 0 0 1000))
-(MaintenanceWork episode-replay BoundedSweep (MaintenanceWorkLimits 2 8 0 1000))
+(MaintenanceWork episode-replay BoundedSweep (MaintenanceWorkLimits 2 8 2 1000))
 (MaintenanceWork memory-compression Restructuring (MaintenanceWorkLimits 8 8 0 1000))
 (MaintenanceWork memory-reencoding Restructuring (MaintenanceWorkLimits 8 8 0 1000))
 (MaintenanceWork evidence-restructuring Restructuring (MaintenanceWorkLimits 8 8 0 1000))
@@ -104,6 +104,8 @@
     ((ResourceCost "commands" "units" 1)) MemoryRentAccounted)
 (MaintenanceOperationContract recharge-accounting ("maintenance.recharge-accounting")
     ((ResourceCost "commands" "units" 1)) RechargeAccounted)
+(MaintenanceOperationContract episode-replay ("maintenance.episode-replay")
+    ((ResourceCost "commands" "units" 1)) EpisodesReplayed)
 
 ;; Boolean triggers read truth; ratio thresholds use classifier-score units.
 ;; Entry/exit comparisons are inclusive and independent of appraisal weights.

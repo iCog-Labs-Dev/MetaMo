@@ -3,10 +3,10 @@
 
 ;; Inventory metadata must not register executable maintenance or enable a missing handler.
 !(test (collapse (match &self (MaintenanceCapability $op $_ $_ Unavailable $_) $op))
-   (episode-replay memory-compression memory-reencoding
+   (memory-compression memory-reencoding
       evidence-restructuring legacy-frame-compaction frame-junk-cleanup))
 !(test (collapse (match &self (MaintenanceCapability $op $_ $_ Available $_) $op))
-   (memory-rent recharge-accounting))
+   (memory-rent recharge-accounting episode-replay))
 !(test (collapse (match &self (MaintenanceCapability $op $_ $_ $_ $_)
    (match &self (CandidateSpec $op $_) $op))) ())
 !(test (collapse (match &self (MaintenanceCapability $op $_ $_ $_ $_)
@@ -16,7 +16,7 @@
 !(test (maintenanceWorkFitsMode episode-replay Sleep) True)
 !(test (maintenanceWorkFitsMode recharge-accounting Sleep) True)
 !(test (collapse (match &self (MaintenanceCapability episode-replay $_ $_ $status $_) $status))
-   (Unavailable))
+   (Available))
 !(test (maintenanceWorkFitsMode memory-compression Sleep) False)
 !(test (maintenanceWorkFitsMode memory-reencoding Sleep) False)
 !(test (maintenanceWorkFitsMode evidence-restructuring Sleep) False)

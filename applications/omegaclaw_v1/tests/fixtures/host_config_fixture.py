@@ -86,8 +86,8 @@ def write_idle(variant="allowed"):
     elif variant == 'larger-ceiling':
         idle['budgets'][0]['available'] = 10
     elif variant == 'sweeps':
-        operations = ['memory-rent', 'recharge-accounting']
-        config['global']['permissions'].append('maintenance.recharge-accounting')
+        operations = ['memory-rent', 'recharge-accounting', 'episode-replay']
+        config['global']['permissions'] += ['maintenance.recharge-accounting', 'maintenance.episode-replay']
         idle['permissions'] = ['maintenance.' + operation for operation in operations]
         config['idle_maintenance'] = dict(session=idle, commands=[
             dict(skill='host-maintenance', arguments=[operation]) for operation in operations])
