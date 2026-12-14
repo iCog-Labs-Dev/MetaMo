@@ -7,6 +7,7 @@
   "completion_criterion": "TransportSubmission",
   "frame_id": "current-frame",
   "allowed_files": [],
+  "writable_root": "/Users/nahomsenay/Hyperclaw-Metamo-Fork/MetaMo/applications/omegaclaw_v1/workspace",
   "destination": {
     "channel": "irc",
     "server": "irc.quakenet.org",
@@ -15,11 +16,17 @@
   },
   "frame": {
     "skills": [
-      "send"
+      "send",
+      "write-file",
+      "append-file"
     ],
     "permissions": [
       "channels.send",
-      "channels.send:irc:irc.quakenet.org:6667:##omegaclaw"
+      "channels.send:irc:irc.quakenet.org:6667:##omegaclaw",
+      "files.write",
+      "files.write:/Users/nahomsenay/Hyperclaw-Metamo-Fork/MetaMo/applications/omegaclaw_v1/workspace",
+      "files.append",
+      "files.append:/Users/nahomsenay/Hyperclaw-Metamo-Fork/MetaMo/applications/omegaclaw_v1/workspace"
     ],
     "egress": [
       "irc:irc.quakenet.org:6667:##omegaclaw"
@@ -28,10 +35,6 @@
       [
         "DenySkill",
         "shell"
-      ],
-      [
-        "DenySkill",
-        "write-file"
       ],
       [
         "MaxCost",
@@ -49,14 +52,33 @@
       }
     ]
   },
-  "commands": [],
+  "commands": [
+    {
+      "skill": "write-file",
+      "arguments": [
+        "/Users/nahomsenay/Hyperclaw-Metamo-Fork/MetaMo/applications/omegaclaw_v1/workspace"
+      ]
+    },
+    {
+      "skill": "append-file",
+      "arguments": [
+        "/Users/nahomsenay/Hyperclaw-Metamo-Fork/MetaMo/applications/omegaclaw_v1/workspace"
+      ]
+    }
+  ],
   "global": {
     "skills": [
-      "send"
+      "send",
+      "write-file",
+      "append-file"
     ],
     "permissions": [
       "channels.send",
-      "channels.send:irc:irc.quakenet.org:6667:##omegaclaw"
+      "channels.send:irc:irc.quakenet.org:6667:##omegaclaw",
+      "files.write",
+      "files.write:/Users/nahomsenay/Hyperclaw-Metamo-Fork/MetaMo/applications/omegaclaw_v1/workspace",
+      "files.append",
+      "files.append:/Users/nahomsenay/Hyperclaw-Metamo-Fork/MetaMo/applications/omegaclaw_v1/workspace"
     ],
     "egress": [
       "irc:irc.quakenet.org:6667:##omegaclaw"
@@ -65,10 +87,6 @@
       [
         "DenySkill",
         "shell"
-      ],
-      [
-        "DenySkill",
-        "write-file"
       ],
       [
         "MaxCost",

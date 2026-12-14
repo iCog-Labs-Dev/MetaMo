@@ -1,0 +1,3 @@
+# Files the agent writes at run time; keep the folder, not its contents.
+*
+!.gitignore

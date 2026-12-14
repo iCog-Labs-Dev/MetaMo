@@ -1497,7 +1497,8 @@ At ordinary operation capture, the host collects evidence only for a complete
 and each immutable Core result, then the existing response queue prepares an
 answer using the actual contents. Collection is separate from preparation so
 future skill-specific evidence adapters need not replace the provider/send path.
-This implementation still accepts only read steps.
+Successful write and append steps are evidence too; their result is the host's
+summary of what it wrote, shown to the model with an `action` label.
 
 The retained proof is rechecked before and after inference. Policy, route,
 input, ownership or evidence changes invalidate publication. No-action and stale
@@ -1532,3 +1533,42 @@ reads for execution. Completed plans then use the completed read-plan answers ev
 The Core-loop regression supplies one plain-path request and model responses;
 it never installs a plan itself. File handlers, local sends, task completion and
 normal ingress are real. Core's pre-existing quote-escaping behavior is unchanged.
+
+
+## Sandboxed writes
+
+The host can write and append text files inside one directory that its trusted
+configuration names. Nothing outside that directory can be written, and model
+text never widens it.
+
+```json
+"writable_root": "/absolute/path/to/workspace",
+"commands": [
+  {"skill": "write-file", "arguments": ["/absolute/path/to/workspace"]},
+  {"skill": "append-file", "arguments": ["/absolute/path/to/workspace"]}
+]
+```
+
+`writable_root` must be an existing directory given as a canonical absolute
+path with no symlinks. Each binding's one argument must equal it. A
+`write-file` binding requires `files.write` and `files.write:<root>`; an
+`append-file` binding requires `files.append` and `files.append:<root>`. Both
+scopes must also allow the skill, and neither may deny it with `DenySkill`.
+Omit either binding to turn that kind of write off.
+
+A root binding is never a runnable command by itself. Writes run only as steps
+of an automatic read plan. When a request names a file to write, the provider
+may add `"writes":[{"path":"notes.txt","content":"...","mode":"overwrite"}]`
+(or `"mode":"append"`) to its read proposal. Paths must occur literally in the
+request. Relative paths resolve against the root; a path that leaves it makes
+the plan invalid. Reads run first, then writes, at most 16 steps and 8 writes,
+and each path appears once per plan.
+
+Each write passes the same admission, policy gate and one-unit command budget
+as a read. When it runs, `host/host_files.py` checks the filesystem again. The
+parent directory must already exist inside the root, no path component may be
+a symlink, and the target must be a regular file or absent. One write holds at
+most 64 KiB, and a file may grow to at most 1 MiB. Core's own `write-file` and
+`append-file` skills are never called. A failed write holds the plan with its
+typed reason, such as `(Error write-file SymlinkRejected)`. An uncertain write
+is held, never retried. Episodes record the written path, never the content.
