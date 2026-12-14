@@ -104,12 +104,52 @@
    )
       (ExecutionStep $id $command)))
 
+;; Example: (HostCommandBinding (write-file "/srv/w") $request $operation) is the
+;; write-file root binding; (read-file "/srv/a.txt") is not.
+(= (continuationRootBinding $binding $skill)
+   (case $binding (
+      ((HostCommandBinding ($bound $_) $_ $_)
+       (and (== $bound $skill) (continuationWriteSkill $bound)))
+      ($_ False))))
+
+;; Example: with root binding (write-file "/srv/w"), the step
+;; (ExecutionStep "2" (write-file "a.txt" "hi")) becomes
+;; (ExecutionStep "2" (write-file "/srv/w/a.txt" "hi")). Without a binding, or for
+;; a path outside the root, the path becomes "" and plan validation rejects it.
+(= (continuationResolveWrite $step $bindings)
+   (let* (
+      ((ExecutionStep $id ($skill $path $content)) $step)
+      ($roots (map-atom (filter-atom $bindings $binding (continuationRootBinding $binding $skill))
+                 $binding (index-atom (index-atom $binding 1) 1)))
+      ($resolved (case $roots (
+         (($root) (sread (py-call (host_files.resolve_write_reference $root $path))))
+         ($_ ""))))
+   )
+      ;; cons-atom keeps the command as data; a literal (write-file ...) would run.
+      (ExecutionStep $id (cons-atom $skill (cons-atom $resolved (cons-atom $content ()))))))
+
+;; Example: reads resolve against the working directory, writes against the root.
+(= (continuationResolveStep $step $bindings)
+   (if (== (index-atom (index-atom $step 2) 0) read-file)
+       (continuationResolveRead $step)
+       (continuationResolveWrite $step $bindings)))
+
+;; Example: (write-file "/srv/w/a.txt" "hi") matches binding (write-file "/srv/w");
+;; a read matches only its exact configured command.
+(= (continuationStepBinds $command $bound)
+   (case ($command $bound) (
+      ((($skill $path $_) ($boundSkill $root))
+       (tpAllTrue ((continuationWriteSkill $skill) (== $skill $boundSkill)
+                   (== (py-call (host_files.path_within_root $root $path)) 1))))
+      ($_ (== $command $bound)))))
+
 ;; Example: an unbound read is rejected even if its candidate name is supported.
 (= (continuationReadGate $step $bindings $bundle $global $frame)
    (let* (
       ((ExecutionStep $_ $command) $step)
       ($matches (filter-atom $bindings $binding
-         (let (HostCommandBinding $bound $_ $_) $binding (== $command $bound))))
+         (let (HostCommandBinding $bound $_ $_) $binding
+            (continuationStepBinds $command $bound))))
    )
       (case $matches (
          (() (GateDecision Rejected UnsupportedOperation))
@@ -120,7 +160,7 @@
 ;; Example: one denied read rejects the whole proposal without returning partial work.
 (= (continuationAdmitReads $id $steps $bindings $bundle $global $frame)
    (let* (
-      ($resolved (map-atom $steps $step (continuationResolveRead $step)))
+      ($resolved (map-atom $steps $step (continuationResolveStep $step $bindings)))
       ($gates (map-atom $resolved $step
          (continuationReadGate $step $bindings $bundle $global $frame)))
       ($rejected (filter-atom $gates $gate (!= $gate (GateDecision Admitted Feasible))))

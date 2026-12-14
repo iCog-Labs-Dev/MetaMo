@@ -155,8 +155,19 @@ mm_native_justification_reason(Request, Operation, Reason) :-
     (\+ mm_native_source_authorized
      -> Reason='UnjustifiedAutonomousSideEffects'
      ; mm_native_binding_request(Request,BindingRequest),
-       findnsols(2,Command,mm_dispatch_resolve(BindingRequest,Command,Operation),Commands),
+       mm_native_justifying_commands(BindingRequest,Operation,Commands),
        (Commands=[_] -> mm_native_budget_reason(Reason) ; Reason='MissingHostJustification')).
+
+% Example: an exact binding justifies itself. Before a write plan is installed,
+% its root binding (write-file "/srv/w") with this exact operation justifies it;
+% once a write step is Ready, that step's resolved command does.
+mm_native_justifying_commands(Request, Operation, Commands) :-
+    findnsols(2,Command,mm_dispatch_resolve(Request,Command,Operation),Resolved),
+    (   Resolved == [],
+        mm_dispatch_binding(Root,Request,Operation), mm_root_binding_command(Root)
+    ->  Commands = [Root]
+    ;   Commands = Resolved
+    ).
 
 % Example: an explicit target for this exact frame resolves the same binding as current-frame.
 % Cross-frame requests keep their original target and receive no borrowed authorization.
@@ -480,6 +491,17 @@ mm_dispatch_resolve(Intent, Command, Operation) :-
     \+ mm_root_binding_command(Command),
     (Command=['host-maintenance',Op]
      -> mm_maintenance_operation(Op,Operation), mm_maintenance_selected(Op) ; true).
+% Example: while plan step (write-file "/srv/w/a.txt" "hi") is Ready, it resolves
+% through root binding (write-file "/srv/w"); other paths resolve to nothing.
+mm_dispatch_resolve(Intent, Command, Operation) :-
+    \+ mm_maintenance_idle_current(_),
+    mm_dispatch_owner_current,
+    eval(['get-state','&host-continuation'],
+         ['HostContinuation',_,_,_,_,_,'Ready',[['ExecutionStep',_,Command]|_]]),
+    Command = [Skill,Path,_], string(Path),
+    mm_root_binding_command([Skill,Root]),
+    mm_dispatch_binding([Skill,Root],Intent,Operation),
+    py_call(host_files:path_within_root(Root,Path), 1).
 mm_dispatch_resolve(Intent, Command, Operation) :-
     \+ mm_maintenance_idle_current(_),
     mm_dispatch_owner_current,
@@ -492,7 +514,34 @@ mm_dispatch_gate(Intent, ['DispatchContext',Bundle,Global,Frame,_,_], Operation,
     (mm_dispatch_busy(['read-file',_]) -> Decision=['GateDecision','Rejected','OutstandingInvocation']
      ; eval([dispatchOperationGate, [quote,Bundle], [quote,Bundle],
              [quote,Intent], [quote,Operation], [quote,Global], [quote,Frame]],Decision)).
+% Write commands never reach Core's unsandboxed file skills: the host handler
+% rechecks the root and filesystem, and a missing root binding is an error.
+mm_dispatch_execute(_, [Skill|Arguments], Result) :-
+    mm_write_skill(Skill, Append), !,
+    mm_write_execute(Skill, Append, Arguments, Result).
 mm_dispatch_execute(_, Command, Result) :- eval(Command,Result).
+
+mm_write_skill('write-file', false).
+mm_write_skill('append-file', true).
+
+% Example: mm_write_execute('write-file', false, ["/srv/w/a.txt","hi"], R) gives
+% R = "write-file: wrote 2 bytes to /srv/w/a.txt", or ['Error','write-file',Reason].
+mm_write_execute(Skill, Append, [Path,Content], Result) :-
+    string(Path), string(Content),
+    mm_dispatch_binding([Skill,Root],_,_), string(Root), !,
+    py_call(host_files:write_file(Root,Path,Content,@(Append)), Reply),
+    mm_write_result(Skill, Reply, Result).
+mm_write_execute(Skill, _, _, ['Error',Skill,'MissingWritableRoot']).
+
+% Python returns [Tag, Value] with text items; compare tags as atoms so the
+% module's double_quotes flag cannot change the match.
+mm_write_result(Skill, [Tag,Value], Result) :-
+    atom_string(TagAtom, Tag), atom_string(ValueAtom, Value),
+    mm_write_reply(TagAtom, Skill, ValueAtom, Result), !.
+mm_write_result(Skill, _, ['Error',Skill,'WriteFailed']).
+
+mm_write_reply(ok, _, Summary, Text) :- atom_string(Summary, Text).
+mm_write_reply(error, Skill, Reason, ['Error',Skill,Reason]).
 
 % Example: every supported handler invocation consumes exactly one command unit.
 % Token/byte or variable-cost metadata has no production meter and is rejected.

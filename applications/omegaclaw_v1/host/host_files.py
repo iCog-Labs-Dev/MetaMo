@@ -65,6 +65,24 @@ def validate_write_content(content):
     return content
 
 
+# Example: write_content_valid("hi") -> 1; 5, "a\x00b" or 65537 bytes -> 0.
+# MeTTa-facing, so it returns an integer rather than a Python bool.
+def write_content_valid(content):
+    try:
+        validate_write_content(content)
+        return 1
+    except ConfigError:
+        return 0
+
+
+# Example: path_within_root("/srv/w", "/srv/w/a.txt") -> 1; "/etc/x" -> 0.
+def path_within_root(root, path):
+    try:
+        return int(within_root(root, path))
+    except (TypeError, ValueError):
+        return 0
+
+
 # Example: the parent of /srv/w/sub/a.txt must be an existing real directory
 # inside the root; a symlinked "sub" fails here even if it points inside.
 def _parent_ready(root, path):

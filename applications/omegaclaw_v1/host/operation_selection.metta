@@ -261,6 +261,9 @@
       ((DispatchResult Executed $_ $value)
        (case (car-atom $command) (
           (read-file (if (== (get-type $value) String) Success Unobserved))
+          ;; The sandboxed handler returns a summary string only after writing.
+          (write-file (if (== (get-type $value) String) Success Unobserved))
+          (append-file (if (== (get-type $value) String) Success Unobserved))
           (send (sendOutcomeStatus $command $result))
           (host-maintenance
            (case $value (((MaintenanceCompleted $_ $_ $count $_)

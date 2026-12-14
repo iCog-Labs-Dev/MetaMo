@@ -29,10 +29,34 @@
 (= (continuationId $id)
    (if (tpId $id) (<= (string_length $id) 256) False))
 
-(= (continuationCommandFields $command)
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_files.py))
+
+;; Example: "hello\n" is valid write content; a number or 65537 bytes is not.
+(= (continuationWriteContent $content)
+   (if (== (get-metatype $content) Grounded)
+       (== (py-call (host_files.write_content_valid $content)) 1) False))
+
+;; Skill names appear only inside comparisons here: a literal such as
+;; (read-file 2) in a pattern would call Core's read-file.
+(= (continuationWriteSkill $skill)
+   (or (== $skill write-file) (== $skill append-file)))
+
+;; Example: (read-file "a.txt") has read fields; (read-file) does not.
+(= (continuationReadFields $command)
    (if (== (size-atom $command) 2)
        (and (== (index-atom $command 0) read-file)
             (continuationId (index-atom $command 1))) False))
+
+;; Example: (write-file "a.txt" "hi") and (append-file "log.txt" "line") have
+;; write fields; (write-file "a.txt" 5) does not.
+(= (continuationWriteFields $command)
+   (if (== (size-atom $command) 3)
+       (tpAllTrue ((continuationWriteSkill (index-atom $command 0))
+                   (continuationId (index-atom $command 1))
+                   (continuationWriteContent (index-atom $command 2)))) False))
+
+(= (continuationCommandFields $command)
+   (or (continuationReadFields $command) (continuationWriteFields $command)))
 
 (= (continuationCommand $command)
    (if (== (get-metatype $command) Expression)

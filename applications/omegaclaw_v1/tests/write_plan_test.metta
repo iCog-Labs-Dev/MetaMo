@@ -27,7 +27,7 @@
    (commitmentFixtureReset commitmentFixtureOpen))
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/tests/fixtures/write_plan.pl)
-   (writeFixtureResolvedWrites))
+   (writeFixtureResolvedWrites writeFixtureExecute writeFixtureEpisodeCommands))
 !(commitmentFixtureReset)
 !(bind! &prevmsg (new-state ""))
 !(bind! &lastresults (new-state ""))
@@ -62,3 +62,58 @@
 !(test (filter-atom (get-state &captured-rows) $row
           (tpContains (write-file append-file) (writeTestCommandHead $row))) ())
 !(test (writeFixtureResolvedWrites) ())
+
+;; Write and append steps are plan data with bounded text content.
+!(bind! &write-plan (new-state (sread (py-call (write_fixture.plan)))))
+!(bind! &resolved-plan (new-state (sread (py-call (write_fixture.resolved)))))
+!(test (hostPrepareContinuation "w" (get-state &write-plan))
+   (ContinuationPrepared "w" (get-state &write-plan)))
+!(test (hostPrepareContinuation "w" (quote ((ExecutionStep "1" (write-file "a.txt" 5)))))
+   (ContinuationRejected InvalidPlan))
+!(test (hostPrepareContinuation "w" (quote ((ExecutionStep "1" (write-file "a.txt")))))
+   (ContinuationRejected InvalidPlan))
+!(test (hostPrepareContinuation "w" (quote ((ExecutionStep "1" (read-file "a.txt" "x")))))
+   (ContinuationRejected InvalidPlan))
+
+
+;; Admission resolves paths inside the root and applies the real policy gate.
+!(test (hostAdmitContinuation "w" (get-state &write-plan))
+   (ContinuationAdmitted "w" (get-state &resolved-plan)))
+!(test (hostAdmitContinuation "w" (quote ((ExecutionStep "1" (write-file "../escape.txt" "x")))))
+   (ContinuationRejected InvalidPlan))
+!(test (hostAdmitContinuation "w" (quote ((ExecutionStep "1" (write-file "/etc/escape.txt" "x")))))
+   (ContinuationRejected InvalidPlan))
+!(py-call (host_provisioning.provision (py-call (write_fixture.write "write-denied"))))
+!(test (hostAdmitContinuation "w" (get-state &write-plan)) (ContinuationRejected PermissionDenied))
+!(py-call (host_provisioning.provision (py-call (write_fixture.write "allowed"))))
+!(test (hostAdmitContinuation "w" (get-state &write-plan))
+   (ContinuationAdmitted "w" (get-state &resolved-plan)))
+
+;; The execute hook keeps every write inside the root, even when called directly.
+!(test (writeFixtureExecute (quote (write-file "/etc/escape.txt" "x")))
+   (Error write-file OutsideWritableRoot))
+!(test (writeFixtureExecute (sread (py-call (write_fixture.template))))
+   (Error write-file MissingWritableRoot))
+!(test (py-call (write_fixture.contains "notes.txt")) 1)
+
+;; A started plan selects each write in turn and runs it through Core dispatch.
+(= (writeTestDispatchStatus $result)
+   (case $result (((DispatchResult $status $reason $_) ($status $reason)) ($_ $result))))
+!(test (hostBeginContinuation "write-plan" (get-state &resolved-plan)) (ContinuationStarted "write-plan"))
+!(test (policyOutputOperation (motivationContextBlock)) execute-skill)
+!(test (selectedHostCommand) (index-atom (car-atom (get-state &resolved-plan)) 2))
+!(test (writeTestDispatchStatus (coreLoopDispatchCommand (coreLoopDispatchBegin) (selectedHostCommand)))
+   (Executed Feasible))
+!(test (py-call (write_fixture.contains "notes.txt" "hello\n")) 1)
+!(test (policyOutputOperation (motivationContextBlock)) execute-skill)
+!(test (selectedHostCommand) (index-atom (index-atom (get-state &resolved-plan) 1) 2))
+!(test (writeTestDispatchStatus (coreLoopDispatchCommand (coreLoopDispatchBegin) (selectedHostCommand)))
+   (Executed Feasible))
+!(test (py-call (write_fixture.contains "log.txt" "line\n")) 1)
+!(test (policyOutputOperation (motivationContextBlock)) none)
+!(test (frameRuntimeContinuation (activeFrameBundle))
+   (ContinuationView "write-plan" None AwaitingCompletion ()))
+
+;; Episodes keep each written path, never the content.
+!(test (writeFixtureEpisodeCommands) (sread (py-call (write_fixture.episode_commands))))
+

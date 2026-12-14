@@ -20,7 +20,8 @@ mm_episode_record(Quoted, Result) :-
     mm_unquote(Quoted, Outcome),
     Outcome = ['OperationOutcome',['OperationDecision',['OperationContext',Session,_,_],_,Quoted0,Ticket],
                _,Status,Dispatch],
-    mm_unquote(Quoted0, Command), Command = [Head|_], Head \== 'host-maintenance',
+    mm_unquote(Quoted0, Full), mm_episode_command(Full, Command),
+    Command = [Head|_], Head \== 'host-maintenance',
     memberchk(Status, ['Success','Failure']), ground(Outcome), !,
     mm_episode_importance(Session, Status, Importance),
     retract(mm_episode_next(N)), Next is N+1, assertz(mm_episode_next(Next)),
@@ -30,6 +31,12 @@ mm_episode_record(Quoted, Result) :-
     mm_episode_bound,
     Result = ['EpisodeRecorded',Id,Importance].
 mm_episode_record(_, 'EpisodeIgnored').
+
+% Written content stays out of episodes, which are replayed into memory.
+% Example: mm_episode_command(['write-file',"/w/a.txt","long text"], ['write-file',"/w/a.txt"]).
+mm_episode_command([Skill,Path,_], [Skill,Path]) :-
+    memberchk(Skill, ['write-file','append-file']), !.
+mm_episode_command(Command, Command).
 
 % Example: mm_unquote([quote,X], X); any other term is returned unchanged.
 mm_unquote([quote,Term], Term) :- !.
