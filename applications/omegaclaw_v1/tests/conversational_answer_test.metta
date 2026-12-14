@@ -1,6 +1,9 @@
 ;; A prepared conversational answer must reach respond, even when the message
 ;; scores as an execution request ("can you write to file?").
 !(import! &self fixtures/boundary_loop)
+!(import_prolog_functions_from_file
+   (library MetaMo applications/omegaclaw_v1/tests/fixtures/conversational_answer.pl)
+   (answerFixtureAttempted))
 
 !(test (boundaryStart) 1)
 !(test (boundaryCycle conversational-setup) 1)
@@ -42,3 +45,23 @@
 ;; Read-evidence answers keep the existing routing.
 !(change-state! &prepared-host-operation ())
 !(test (preparedResponseKind (activeFrameBundle)) NoPreparedResponse)
+
+;; An unsent answer survives the next cycle of the same frame and still selects respond.
+!(installConversationalAnswer)
+!(beginOperationCycleForFrame (get-state &cfv2-current-frame-id))
+!(test (let (PreparedHostOperation $context $_ $_ $_ $_ $_ $_ $_) (get-state &prepared-host-operation)
+   (== $context (get-state &operation-context))) True)
+!(test (!= (preparedHostBinding) ()) True)
+!(test (responseCandidateAvailable (activeFrameBundle) respond) True)
+
+;; A different frame does not inherit it.
+!(beginOperationCycleForFrame other-frame)
+!(test (preparedHostBinding) ())
+!(test (preparedConversationalResponseReady (activeFrameBundle)) False)
+
+;; An answer already dispatched, even uncertainly, is never carried or re-sent.
+!(beginOperationCycleForFrame (get-state &cfv2-current-frame-id))
+!(installConversationalAnswer)
+!(test (answerFixtureAttempted) True)
+!(beginOperationCycleForFrame (get-state &cfv2-current-frame-id))
+!(test (preparedHostBinding) ())

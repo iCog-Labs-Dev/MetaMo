@@ -407,6 +407,25 @@ mm_response_publish(ExpectedOwner, Contract, ContextSource, Snapshot, Epoch,
              -> mm_relation_question_asked(Contract)
              ; true))))).
 
+% An unattempted prepared answer follows its frame into the next cycle: re-stamp
+% an earlier cycle of the same session and frame to the current context. Once
+% dispatched, even with an uncertain result, it is never carried, so it cannot be
+% sent twice. Owner, revision, answer key and route are still checked on read.
+% Example: prepared in (OperationContext S 15 F), current (OperationContext S 16 F)
+% -> the answer now carries (OperationContext S 16 F) and Result = true.
+hostCarryPreparedOperation(Result) :-
+    with_mutex(omegaclaw_dispatch,
+      (   eval(['get-state','&operation-context'], ['OperationContext',Session,Cycle,Frame]),
+          eval(['get-state','&prepared-host-operation'],
+               ['PreparedHostOperation',['OperationContext',Session,Earlier,Frame]|Rest]),
+          integer(Earlier), integer(Cycle), Earlier < Cycle,
+          Rest = [_,Command|_], \+ oc_dispatch_result(_,Command,_)
+      ->  Carried = ['PreparedHostOperation',['OperationContext',Session,Cycle,Frame]|Rest],
+          oc_dispatch_mutate(eval(['change-state!','&prepared-host-operation',[quote,Carried]],_)),
+          Result = true
+      ;   Result = false
+      )).
+
 % Publishing a relation question marks it asked, so it is asked at most once.
 mm_relation_question_asked(Contract) :-
     sread(Contract, ['RelationQuestion',A,B,Type,Revision]),

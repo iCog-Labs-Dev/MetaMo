@@ -155,7 +155,8 @@
              (change-state! &selected-operation-decision ())
              (change-state! &selected-clarification-recovery NoClarificationSelection)
              (change-state! &operation-context
-                (OperationContext $session (+ $cycle 1) $frame))))))
+                (OperationContext $session (+ $cycle 1) $frame))
+             (eval (hostCarryPreparedOperation))))))
 
 ;; Example: an installed B-then-A plan admits only B's exact command on its first cycle.
 ;; Filter the published view, preserving duplicates for hostOperationGate to reject.

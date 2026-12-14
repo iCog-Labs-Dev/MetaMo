@@ -6,7 +6,8 @@
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/host/dispatch.pl)
    (initMetaMoDispatch dispatchRoutingAllowed dispatchNativePolicyGate
-    completeHostConversation hostReadPlanRequired completeHostFrame admitHostCommitment))
+    completeHostConversation hostReadPlanRequired completeHostFrame admitHostCommitment
+    hostCarryPreparedOperation))
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/host/host_maintenance.pl)
    (hostMaintenanceStatuses hostMaintenanceRun hostProduceMaintenance))
