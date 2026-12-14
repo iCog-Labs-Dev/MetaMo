@@ -1,4 +1,4 @@
-"""Parsing and validation of trusted host configuration for inspection and send bindings.
+"""Parsing and validation of trusted host configuration for inspection, send and write bindings.
 
 Pure functions: installation and startup state live in host_provisioning.py.
 The host owns this file and the configured filesystem paths throughout the session.
@@ -10,9 +10,14 @@ from pathlib import Path
 import re
 import stat
 
+from host_files import writable_root
 from host_records import (MAX_SEND_TEXT_CHARS, ConfigError, Symbol, encode, identifier,
                           identifiers, items, keys, quantity, record, unique_object,
                           validate_send_text)
+
+
+# Skills whose one argument is the writable root rather than an exact command.
+ROOT_SKILLS = ("write-file", "append-file")
 
 
 def constraint(value):
@@ -106,7 +111,19 @@ def destination_metadata(value):
                   record("egress", ["local:stdout"]))
 
 
-def binding(command, frame_id, allowed_files, destination=None):
+# Example: {"skill": "write-file", "arguments": ["/srv/w"]} grants writes under
+# /srv/w only when "/srv/w" is the configured writable_root.
+def root_binding(skill, arguments, root):
+    if root is None or len(arguments) != 1 or arguments[0] != root:
+        raise ConfigError(skill + " requires the configured writable_root as its one argument")
+    kind = "files.write" if skill == "write-file" else "files.append"
+    permissions = [kind, kind + ":" + root]
+    for permission in permissions:
+        identifier(permission)
+    return "execute-skill", permissions
+
+
+def binding(command, frame_id, allowed_files, destination=None, root=None):
     keys(command, ("skill", "arguments"), optional=("candidate",))
     skill = command["skill"]
     arguments = items(command["arguments"])
@@ -119,6 +136,8 @@ def binding(command, frame_id, allowed_files, destination=None):
         # Permission identifiers obey the same bounds as the typed policy gate.
         for permission in permissions:
             identifier(permission)
+    elif skill in ROOT_SKILLS:
+        candidate, permissions = root_binding(skill, arguments, root)
     elif skill == "show-current-frame":
         if arguments:
             raise ConfigError("show-current-frame accepts no arguments")
@@ -167,7 +186,8 @@ def binding(command, frame_id, allowed_files, destination=None):
 def build_config(value):
     """Build typed data only. No policy is inferred from model text or defaults."""
     keys(value, ("version", "frame_id", "allowed_files", "global", "frame", "commands"),
-         optional=("destination", "completion_criterion", "idle_maintenance", "trace_printing"))
+         optional=("destination", "completion_criterion", "idle_maintenance", "trace_printing",
+                   "writable_root"))
     if type(value["version"]) is not int or value["version"] != 1:
         raise ConfigError("unsupported host configuration version")
     # Optional for existing read-only configurations, but never default a
@@ -183,7 +203,8 @@ def build_config(value):
     files = [allowed_file(path) for path in identifiers(value["allowed_files"])]
     global_scope = scope(value["global"], Symbol("Global"))
     frame_scope = scope(value["frame"], record("FrameTarget", frame_id))
-    bindings = [binding(command, frame_id, files, value.get("destination"))
+    root = writable_root(value["writable_root"]) if "writable_root" in value else None
+    bindings = [binding(command, frame_id, files, value.get("destination"), root)
                 for command in items(value["commands"])]
     encoded_commands = [encode(row[1]) for row in bindings]
     if len(set(encoded_commands)) != len(encoded_commands):

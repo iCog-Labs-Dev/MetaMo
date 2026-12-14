@@ -304,6 +304,44 @@ class HostDispatchConfigTests(unittest.TestCase):
         self.assertEqual(operation["costs"], [["ResourceCost", "commands", "units", 1]])
         self.assertIn(json.dumps(str(self.file)), config.build_config(self.value))
 
+    def test_write_bindings_grant_only_the_configured_root(self):
+        sandbox = self.root / "sandbox"
+        sandbox.mkdir()
+        root = str(sandbox)
+        value = dict(self.value, writable_root=root,
+                     commands=[{"skill": "write-file", "arguments": [root]},
+                               {"skill": "append-file", "arguments": [root]}])
+        source = config.build_config(value)
+        self.assertIn('(write-file ' + json.dumps(root) + ')', source)
+        write = config.binding(value["commands"][0], "frame-1", [], None, root)
+        append = config.binding(value["commands"][1], "frame-1", [], None, root)
+        self.assertEqual(write[2][3], "execute-skill")
+        self.assertEqual(dict(write[3][1:])["permissions"], ["files.write", "files.write:" + root])
+        self.assertEqual(dict(append[3][1:])["permissions"], ["files.append", "files.append:" + root])
+        self.assertEqual(dict(write[3][1:])["costs"], [["ResourceCost", "commands", "units", 1]])
+
+    def test_write_bindings_reject_missing_or_mismatched_roots(self):
+        sandbox = self.root / "sandbox"
+        sandbox.mkdir()
+        root = str(sandbox)
+        link = self.root / "link"
+        link.symlink_to(sandbox)
+        cases = [
+            dict(self.value, commands=[{"skill": "write-file", "arguments": [root]}]),
+            dict(self.value, writable_root=root,
+                 commands=[{"skill": "write-file", "arguments": [str(self.root)]}]),
+            dict(self.value, writable_root=root,
+                 commands=[{"skill": "write-file", "arguments": [root, "extra"]}]),
+            dict(self.value, writable_root=root,
+                 commands=[{"skill": "write-file", "candidate": "respond", "arguments": [root]}]),
+            dict(self.value, writable_root=str(link), commands=[]),
+            dict(self.value, writable_root=str(self.file), commands=[]),
+            dict(self.value, writable_root="relative", commands=[]),
+        ]
+        for value in cases:
+            with self.subTest(value=value.get("writable_root")), self.assertRaises(config.ConfigError):
+                config.build_config(value)
+
     def test_frame_inspection_has_independent_requirements(self):
         row = config.binding(self.value["commands"][1], "frame-1", [])
         self.assertEqual(row[1], ["show-current-frame"])

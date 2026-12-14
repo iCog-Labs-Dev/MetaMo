@@ -465,12 +465,19 @@ mm_dispatch_enter_route(Token) :-
      ; Token=none).
 mm_dispatch_leave_route(irc) :- !, py_call(host_routes:release_irc_route(), 1).
 mm_dispatch_leave_route(none).
+% A write binding names its root, e.g. (write-file "/srv/w"). It grants that
+% root to plan steps and is never itself a runnable command.
+% Example: mm_root_binding_command(['write-file',"/srv/w"]) succeeds.
+mm_root_binding_command([Skill,_]) :-
+    memberchk(Skill, ['write-file','append-file']).
+
 mm_dispatch_resolve(Intent, Command, Operation) :-
     mm_maintenance_idle_resolve(Intent,Command,Operation).
 mm_dispatch_resolve(Intent, Command, Operation) :-
     \+ mm_maintenance_idle_current(_),
     mm_dispatch_owner_current,
     mm_dispatch_binding(Command,Intent,Operation),
+    \+ mm_root_binding_command(Command),
     (Command=['host-maintenance',Op]
      -> mm_maintenance_operation(Op,Operation), mm_maintenance_selected(Op) ; true).
 mm_dispatch_resolve(Intent, Command, Operation) :-
