@@ -15,7 +15,7 @@ rg -q 'refreshSignals \$bundle' "$bridge"
 rg -q 'generateCandidates \$bundle' "$bridge"
 rg -q 'pruneActionsForBundle \$bundle' "$bridge"
 rg -q 'schedulerAttentionDirective \$bundle' "$bridge"
-rg -q 'omegaclawScoreForBundle \$bundle' "$bridge"
+rg -q 'omegaclawSelectionScoreForBundle \$bundle' "$bridge"
 rg -q 'omegaclawScoreForBundle \$bundle' "$decision"
 rg -q 'setActiveFrameBundle \$bundle' "$lifecycle"
 rg -q 'omegaclawDecideBound' "$decision"
@@ -55,7 +55,8 @@ steps = [
     "refreshSignals $bundle",
     "computeAllDimensions",
     "pruneActionsForBundle $bundle",
-    "scheduleAdmittedActions (getSignals) $admittedActions",
+    "admitCapturedOperations $bundle $baseActions $operationRows",
+    "scheduleAdmittedActions (getSignals) $candidatePool",
     "runMetaMoCycleDefault",
     "schedulerAttentionDirective $bundle",
 ]
