@@ -50,7 +50,7 @@ def path(name):
     return host.encode(os.path.join(_root, name))
 
 
-# Example: contains('notes.txt', 'hello\n') -> 1 when the sandbox file holds
+# Example: contains('notes.txt', 'hello') -> 1 when the sandbox file holds
 # exactly that text; contains('notes.txt', None) -> 1 when it does not exist.
 def contains(name, expected=None):
     target = Path(_root) / name
@@ -68,8 +68,8 @@ def root_binding_installed():
 
 # Example: plan('notes.txt') -> two steps, a write of notes.txt then an append to log.txt.
 def plan(write='notes.txt', append='log.txt'):
-    return host.encode([host.record('ExecutionStep', '1', host.record('write-file', write, 'hello\n')),
-                        host.record('ExecutionStep', '2', host.record('append-file', append, 'line\n'))])
+    return host.encode([host.record('ExecutionStep', '1', host.record('write-file', write, 'hello')),
+                        host.record('ExecutionStep', '2', host.record('append-file', append, 'line'))])
 
 
 # Example: resolved() is plan() with both paths made absolute inside the sandbox.
