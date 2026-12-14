@@ -143,10 +143,22 @@
             (signalFactReferences $snapshot $recovery))
          (FactualSignal (kind failure-streak) (value (QuantityFact $streak count)) (provenance $refs)))))
 
+;; Example: energy 0.2 at threshold 0.30 yields low-energy True for this snapshot.
+;; A bundle without a published snapshot contributes no facts.
+(= (produceSelfModelSignalFacts $bundle)
+    (case (frameRuntimeSignalObservations $bundle) (
+        ((SignalObservationView $snapshot $_ $_)
+         ((signalBoolean low-energy
+             (<= (fetchSelfMetricValue energy) (signalThreshold low-energy 0.30)) ($snapshot))
+          (signalBoolean high-fatigue
+             (>= (fetchSelfMetricValue fatigue) (signalThreshold high-fatigue 0.70)) ($snapshot))))
+        ($_ ()))))
+
 ;; Example: runtime producers emit facts only, independent of appraisal weights.
 (= (produceRuntimeSignalFacts $bundle)
+    (union-atom (produceSelfModelSignalFacts $bundle)
     (union-atom (produceMaintenanceSignalFacts $bundle)
-       (union-atom (produceOutcomeSignalFacts $bundle) (produceTaskSignalFacts $bundle))))
+       (union-atom (produceOutcomeSignalFacts $bundle) (produceTaskSignalFacts $bundle)))))
 
 ;; Example: two request classifiers contribute once through the declared reducer.
 (= (signalExecutionRequestScore $semantic $confirmation)

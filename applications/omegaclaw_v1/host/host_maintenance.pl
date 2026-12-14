@@ -13,6 +13,7 @@ mm_maintenance_init :-
     retractall(mm_maintenance_idle(_,_,_,_)),
     retractall(mm_maintenance_used(_,_)),
     assertz(mm_maintenance_handler('memory-rent','Host',mm_maintenance_rent)),
+    assertz(mm_maintenance_handler('recharge-accounting','Host',mm_maintenance_recharge)),
     eval(['change-state!','&maintenance-view-hook',hostMaintenanceStatuses],_).
 
 % Example: limits and candidate identity come from registry classes, never queued data.
@@ -129,6 +130,8 @@ mm_maintenance_queue_valid(Op,Id,Items,Owner) :-
 mm_maintenance_items_valid('memory-rent',Items) :- !,
     maplist(mm_maintenance_charge,Items), findall(Id,member(['MemoryRentCharge',Id,_],Items),Ids),
     sort(Ids,Unique), same_length(Ids,Unique).
+mm_maintenance_items_valid('recharge-accounting',[['RechargeRequest',Cycle]]) :- !,
+    integer(Cycle), Cycle >= 0.
 mm_maintenance_items_valid(_, _).
 mm_maintenance_charge(['MemoryRentCharge',Id,Units]) :-
     string(Id), string_length(Id,N), between(1,256,N),
@@ -209,3 +212,9 @@ mm_maintenance_rent(Items,['MaintenanceWorkLimits',_,0,0,_],['MemoryRentAccounte
     (mm_maintenance_rent_total(Owner,Before) -> true ; Before=0),
     Total is Before+Delta, Total =< 9007199254740991,
     retractall(mm_maintenance_rent_total(Owner,_)), assertz(mm_maintenance_rent_total(Owner,Total)).
+
+% The update law lives in MetaMo; this worker applies one bounded recharge step.
+% Example: energy 0.5, fatigue 0.6 -> ['RechargeAccounted',0.5,0.75,0.6,0.35].
+mm_maintenance_recharge([['RechargeRequest',_]],['MaintenanceWorkLimits',_,0,0,_],Details) :-
+    eval([selfModelNeedsRecharge],true),
+    eval([rechargeSelfModel],Details).

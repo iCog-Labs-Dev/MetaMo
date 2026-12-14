@@ -44,7 +44,7 @@
 
 !(import! &self (library MetaMo applications/omegaclaw_v1/tests/fixtures/factual_signals))
 !(fixturePutSignal user-waiting (quote (BooleanFact True)))
-!(test (size-atom (collapse (match &self (FactualSignalSpec $kind $type $unit $source) $kind))) 17)
+!(test (size-atom (collapse (match &self (FactualSignalSpec $kind $type $unit $source) $kind))) 19)
 !(test (filter-atom
    (collapse (match &self (FactualSignalSpec $kind $type $unit $source)
       (FactualSignalSpec $kind $type $unit $source))) $spec (not (fsSpecValid $spec))) ())
@@ -366,9 +366,10 @@
 
 !(test (selfModelMetricsValid (getSelfModel)) True)
 
-!(test (fetchSelfMetricValue energy) 0.7)
+;; Two cycles with an observed outcome each deplete 0.04 energy.
+!(test (let $energy (fetchSelfMetricValue energy) (and (> $energy 0.6199) (< $energy 0.6201))) True)
 
-!(test (fetchSelfMetricValue fatigue) 0.0)
+!(test (fetchSelfMetricValue fatigue) 0.08)
 
 !(test (fetchSelfMetricValue urgency) (extractModulatorValue urgency))
 

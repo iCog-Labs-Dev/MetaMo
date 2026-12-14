@@ -3,6 +3,12 @@
 !(bind! &motivation-space (new-space))
 !(bind! &self-model-space (new-space))
 
+;; Read one self-model metric; signal producers compile after this point.
+;; Example: (fetchSelfMetricValue energy) -> 1.00 after initialization
+(= (fetchSelfMetricValue $name)
+   (let $res (collapse (match &self-model-space (self-metric $name $v) $v))
+      (if (== $res ()) 0.0 (car-atom $res))))
+
 (= (motivationDecayRate)
    (let $res (collapse (match &self (DynamicsConfig decay_rate $v) $v))
       (if (== $res ()) 0.15 (car-atom $res))))

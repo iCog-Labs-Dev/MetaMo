@@ -18,6 +18,8 @@
 (FactualSignalSpec sweep-ready-items Quantity count observation)
 (FactualSignalSpec restructuring-handler-available Boolean None observation)
 (FactualSignalSpec restructuring-ready-items Quantity count observation)
+(FactualSignalSpec low-energy Boolean None observation)
+(FactualSignalSpec high-fatigue Boolean None observation)
 (FactualSignalRange sweep-ready-items 0 896)
 (FactualSignalRange restructuring-ready-items 0 896)
 
@@ -55,7 +57,7 @@
 (MaintenanceCapability motivational-decay MetaMo (decayMetamoState) BookkeepingOnly BridgeAfterMotivationUpdate)
 (MaintenanceCapability homeostatic-correction MetaMo (runHomeostasis) BookkeepingOnly BridgeAfterSelfModelUpdate)
 (MaintenanceCapability memory-rent Host (hostMaintenanceRun) Available RequiresConfiguredPendingWork)
-(MaintenanceCapability recharge-accounting Unassigned () Unavailable MissingUpdateLaw)
+(MaintenanceCapability recharge-accounting Host (hostMaintenanceRun) Available RequiresConfiguredPendingWork)
 (MaintenanceCapability episode-replay Unassigned () Unavailable MissingBoundedReplay)
 (MaintenanceCapability memory-compression Unassigned () Unavailable MissingBoundedHandler)
 (MaintenanceCapability memory-reencoding Unassigned () Unavailable MissingBoundedHandler)
@@ -100,6 +102,8 @@
 (: MaintenanceOperationContract (-> Symbol Expression Expression Symbol MaintenanceOperationContractType))
 (MaintenanceOperationContract memory-rent ("maintenance.memory-rent")
     ((ResourceCost "commands" "units" 1)) MemoryRentAccounted)
+(MaintenanceOperationContract recharge-accounting ("maintenance.recharge-accounting")
+    ((ResourceCost "commands" "units" 1)) RechargeAccounted)
 
 ;; Boolean triggers read truth; ratio thresholds use classifier-score units.
 ;; Entry/exit comparisons are inclusive and independent of appraisal weights.
@@ -414,6 +418,8 @@
 (SignalThreshold progress-made-maxlen     20  ) ;; results shorter than this → progress-made
 (SignalThreshold ambiguity-uncertainty    0.55) ;; uncertainty above → uncertaintyHigh
 (SignalThreshold explore-novelty          0.50) ;; novelty above → explorationCondition
+(SignalThreshold low-energy               0.30) ;; energy at or below → low-energy
+(SignalThreshold high-fatigue             0.70) ;; fatigue at or above → high-fatigue
 (SignalThreshold explore-exploration_bias 0.50) ;; exploration_bias above → explorationCondition
 
 
@@ -546,6 +552,9 @@
 (SignalAppraisalRule new-input-without-outcome uncertainty BooleanIndicator 0.3600)
 (SignalAppraisalRule new-input-without-outcome importance BooleanIndicator 0.2400)
 (SignalAppraisalRule new-input-without-outcome novelty BooleanIndicator 0.1800)
+;; A depleted agent sees less opportunity and seeks less novelty, so exploration falls.
+(SignalAppraisalRule low-energy opportunity BooleanIndicator -0.3000)
+(SignalAppraisalRule high-fatigue novelty BooleanIndicator -0.3000)
 (SignalAppraisalRule verified-success progress BooleanIndicator 0.70)
 (SignalAppraisalRule verified-success opportunity BooleanIndicator 0.50)
 (SignalAppraisalRule verified-success risk BooleanIndicator -0.30)
@@ -638,6 +647,18 @@
 (SelfModelFieldSpec energy  physiological normalized 0 1 1.00)
 (SelfModelFieldSpec fatigue physiological normalized 0 1 0.00)
 (SelfModelFieldSpec urgency motivational  normalized 0 1 0.50)
+
+;; Physiological update law. Each cycle with an observed task outcome moves each
+;; metric by its depletion delta; one Sleep recharge item moves it toward its seed
+;; by at most its step. Both stay within the declared field bounds.
+(: SelfModelDepletionType Type)
+(: SelfModelDepletion (-> Symbol Number SelfModelDepletionType))
+(: SelfModelRechargeStepType Type)
+(: SelfModelRechargeStep (-> Symbol Number SelfModelRechargeStepType))
+(SelfModelDepletion energy -0.04)
+(SelfModelDepletion fatigue 0.04)
+(SelfModelRechargeStep energy 0.25)
+(SelfModelRechargeStep fatigue 0.25)
 
 ;; Exhaustive classification of retired legacy fields. No row permits S writes.
 ;; (LegacySelfMetricClass <name> <destination> <interpretation>)

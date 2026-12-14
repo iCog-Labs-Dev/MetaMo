@@ -248,10 +248,6 @@
       (let $trace (filter-atom $results $result (!= $result ()))
          (progn (change-state! &last-homeostatic-corrections $trace) $trace))))
 
-(= (fetchSelfMetricValue $name)
-   (let $res (collapse (match &self-model-space (self-metric $name $v) $v))
-      (if (== $res ()) 0.0 (car-atom $res))))
-
 ;; Example: (replaceSelfMetric energy 0.7) updates; forbidden/invalid writes preserve S.
 (= (replaceSelfMetric $name $newValue)
     (if (not (selfModelMetricValid (self-metric $name $newValue)))
@@ -277,7 +273,7 @@
 )
 
 ;; Example: a failed cycle updates counters outside S, never memory/capability claims.
-;; Energy/fatigue retain their valid values; no measurement/update law is invented.
+;; A cycle with an observed task outcome depletes energy and adds fatigue.
 ;; Urgency mirrors the existing motivational modulator through the validated writer.
 (= (updateSelfModel $hadError $hadResults)
    (let* (
@@ -288,7 +284,88 @@
       ($_ (if $hadError
               (change-state! &failure-count (+ (get-state &failure-count) 1))
               _))
+      ($_ (if (or $hadError $hadResults) (depleteSelfModel) _))
    ) 
       (replaceSelfMetric urgency (extractModulatorValue urgency))
    )
    )
+
+
+;; Raise a value to a lower bound.
+;; Example: (selfMetricAtLeast -0.1 0) -> 0
+(= (selfMetricAtLeast $value $minimum)
+    (if (< $value $minimum) $minimum $value)
+)
+
+;; Lower a value to an upper bound.
+;; Example: (selfMetricAtMost 1.2 1) -> 1
+(= (selfMetricAtMost $value $maximum)
+    (if (> $value $maximum) $maximum $value)
+)
+
+;; Keep a value inside the metric's declared field bounds.
+;; Example: (selfMetricBounded energy -0.1) -> 0
+(= (selfMetricBounded $name $value)
+    (case (collapse (match &self (SelfModelFieldSpec $name $_ $_ $minimum $maximum $_) ($minimum $maximum))) (
+        ((($minimum $maximum)) (selfMetricAtMost (selfMetricAtLeast $value $minimum) $maximum))
+        ($_ $value)
+    ))
+)
+
+;; The declared seed a metric recovers toward.
+;; Example: (selfMetricSeed energy) -> 1.00
+(= (selfMetricSeed $name)
+    (case (collapse (match &self (SelfModelFieldSpec $name $_ $_ $_ $_ $seed) $seed)) (
+        (($seed) $seed)
+        ($_ (fetchSelfMetricValue $name))
+    ))
+)
+
+;; Move one metric by a delta within its declared bounds.
+;; Example: energy 1.0 with (shiftSelfMetric energy -0.04) becomes 0.96
+(= (shiftSelfMetric $name $delta)
+    (replaceSelfMetric $name (selfMetricBounded $name (+ (fetchSelfMetricValue $name) $delta)))
+)
+
+;; Apply every declared depletion delta once.
+;; Example: (depleteSelfModel) moves energy 1.0 -> 0.96 and fatigue 0.0 -> 0.04
+(= (depleteSelfModel)
+    (collapse (match &self (SelfModelDepletion $name $delta) (shiftSelfMetric $name $delta)))
+)
+
+;; Step a value toward a target without passing it.
+;; Example: (selfMetricStepToward 0.5 1.0 0.25) -> 0.75
+(= (selfMetricStepToward $value $target $step)
+    (if (< $value $target)
+        (selfMetricAtMost (+ $value $step) $target)
+        (selfMetricAtLeast (- $value $step) $target))
+)
+
+;; Move one metric toward its seed by at most its declared recharge step.
+;; Example: fatigue 0.6 with step 0.25 becomes 0.35
+(= (rechargeSelfMetric $name)
+    (case (collapse (match &self (SelfModelRechargeStep $name $step) $step)) (
+        (($step) (replaceSelfMetric $name
+            (selfMetricStepToward (fetchSelfMetricValue $name) (selfMetricSeed $name) $step)))
+        ($_ ())
+    ))
+)
+
+;; True when energy or fatigue is away from its seed.
+;; Example: energy 0.9 with seed 1.00 -> True
+(= (selfModelNeedsRecharge)
+    (or (< (fetchSelfMetricValue energy) (selfMetricSeed energy))
+        (> (fetchSelfMetricValue fatigue) (selfMetricSeed fatigue)))
+)
+
+;; Apply one bounded recharge and report both metrics before and after.
+;; Example: energy 0.5, fatigue 0.6 -> (RechargeAccounted 0.5 0.75 0.6 0.35)
+(= (rechargeSelfModel)
+    (let* (
+        ($energy (fetchSelfMetricValue energy))
+        ($fatigue (fetchSelfMetricValue fatigue))
+        ($_ (rechargeSelfMetric energy))
+        ($_ (rechargeSelfMetric fatigue))
+    )
+        (RechargeAccounted $energy (fetchSelfMetricValue energy) $fatigue (fetchSelfMetricValue fatigue)))
+)
