@@ -203,19 +203,30 @@ def trace_printing_config(value):
 
 
 # Example: idle grants name the real operation session and never a placeholder frame.
+# Sleep sweeps that may run without a task frame, under the session's own scope.
+IDLE_SWEEP_OPERATIONS = ("memory-rent", "recharge-accounting", "episode-replay")
+
+
 def build_idle_config(value, session):
     identifier(session)
     idle = value["idle_maintenance"]
     keys(idle, ("session", "commands"))
     commands = items(idle["commands"])
-    if len(commands) != 1:
-        raise ConfigError("idle maintenance requires exactly one memory-rent binding")
-    command = commands[0]
-    if not isinstance(command, dict) or command.get("skill") != "host-maintenance" or command.get("arguments") != ["memory-rent"]:
-        raise ConfigError("idle maintenance supports only host memory-rent accounting")
+    if not 1 <= len(commands) <= len(IDLE_SWEEP_OPERATIONS):
+        raise ConfigError("idle maintenance requires one to three sweep bindings")
+    operations = []
+    for command in commands:
+        if (not isinstance(command, dict) or command.get("skill") != "host-maintenance"
+                or not isinstance(command.get("arguments"), list) or len(command["arguments"]) != 1
+                or command["arguments"][0] not in IDLE_SWEEP_OPERATIONS):
+            raise ConfigError("idle maintenance supports only host sweep operations")
+        operations.append(command["arguments"][0])
+    if len(set(operations)) != len(operations):
+        raise ConfigError("duplicate idle maintenance operation")
     target = record("SessionTarget", session)
     return encode(record("IdleMaintenanceConfig", scope(value["global"], Symbol("Global")),
-                         scope(idle["session"], target), [binding(command, target, [])]))
+                         scope(idle["session"], target),
+                         [binding(command, target, []) for command in commands]))
 
 
 # Example: older profiles remain open; IRC submission must be explicitly accepted.

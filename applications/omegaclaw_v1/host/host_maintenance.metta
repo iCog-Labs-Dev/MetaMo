@@ -29,15 +29,25 @@
              ((SignalObservationView (SessionObservationRef $session $_) $_ $_) True) ($_ False))))))
       ($_ False))))
 
-;; This exception authorizes only local rent accounting under explicit session policy.
+;; Permissions of the Sleep sweeps that may run without a task frame.
+;; Example: (sessionSweepPermissions ("maintenance.episode-replay")) -> True
+(= (sessionSweepPermissions $permissions)
+    (tpContains
+        (("maintenance.memory-rent") ("maintenance.recharge-accounting") ("maintenance.episode-replay"))
+        $permissions
+    )
+)
+
+;; This exception authorizes only declared Sleep sweeps under explicit session policy.
 ;; Example: ordinary task commands retain the existing active-frame admission path.
 (= (sessionMaintenanceAdmission $origin $target $request $operation $global $scope)
    (case ($request $operation) (
       (((AdmissionRequest propose-candidate current-frame defer)
          (PolicyOperation (candidate defer) (target (SessionTarget $session))
-            (skill "host-maintenance") (permissions ("maintenance.memory-rent"))
+            (skill "host-maintenance") (permissions $permissions)
             (egress ()) (costs ((ResourceCost "commands" "units" 1)))))
        (if (tpAllTrue ((== $origin $target) (== (constitutionalMode) Sleep)
+               (sessionSweepPermissions $permissions)
                (sessionMaintenanceBundleValid $target $session)))
           (typedOperationPolicyGate $global $scope $operation defer (SessionTarget $session))
           (GateDecision Rejected SessionMaintenanceUnavailable)))

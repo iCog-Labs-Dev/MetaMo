@@ -414,7 +414,7 @@ class HostDispatchConfigTests(unittest.TestCase):
             with self.subTest(arguments=arguments), self.assertRaises(config.ConfigError):
                 config.binding(dict(skill="host-maintenance", arguments=arguments), "frame-1", [])
 
-    def test_idle_profile_uses_explicit_session_scope_and_only_local_rent_binding(self):
+    def test_idle_profile_uses_explicit_session_scope_and_only_sweep_bindings(self):
         value = copy.deepcopy(self.value)
         value['idle_maintenance'] = dict(session=copy.deepcopy(value['frame']),
             commands=[dict(skill='host-maintenance', arguments=['memory-rent'])])
@@ -426,7 +426,16 @@ class HostDispatchConfigTests(unittest.TestCase):
         # Neither scope receives implicit maintenance permission grants.
         self.assertNotIn('(skills ("host-maintenance"))', source)
         config.build_config(value)
-        for operation in ('episode-replay', 'recharge-accounting', 'memory-compression', 'send'):
+        sweeps = copy.deepcopy(value)
+        sweeps['idle_maintenance']['commands'] = [
+            dict(skill='host-maintenance', arguments=[operation])
+            for operation in ('memory-rent', 'recharge-accounting', 'episode-replay')]
+        self.assertIn('(permissions ("maintenance.episode-replay"))', config.build_idle_config(sweeps, 'actual-session'))
+        duplicate = copy.deepcopy(value)
+        duplicate['idle_maintenance']['commands'] *= 2
+        with self.assertRaises(config.ConfigError):
+            config.build_idle_config(duplicate, 'actual-session')
+        for operation in ('memory-compression', 'evidence-restructuring', 'send'):
             invalid = copy.deepcopy(value)
             invalid['idle_maintenance']['commands'][0]['arguments'] = [operation]
             with self.subTest(operation=operation), self.assertRaises(config.ConfigError):

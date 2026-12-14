@@ -49,26 +49,35 @@ mm_maintenance_idle_owner(['SessionMaintenanceOwner',Session,Root]) :-
 mm_maintenance_idle_current(Owner) :-
     mm_maintenance_idle_owner(Owner), mm_maintenance_idle(Owner,_,_,_).
 
+% Sleep sweeps that may run without a task frame, under the session's own scope.
+mm_idle_sweep(Op) :- memberchk(Op, ['memory-rent','recharge-accounting','episode-replay']).
+
 % Example: repeated polling cannot replenish budgets or invalidate an existing ticket.
 mm_maintenance_install_idle(Source) :-
     sread(Source,Parsed), !,
-    Parsed=['IdleMaintenanceConfig',Global,Scope,[Binding]],
+    Parsed=['IdleMaintenanceConfig',Global,Scope,Bindings],
+    is_list(Bindings), Bindings \== [],
     mm_maintenance_idle_owner(Owner), Owner=['SessionMaintenanceOwner',Session,_],
-    Binding=['HostCommandBinding',['host-maintenance','memory-rent'],
-        ['AdmissionRequest','propose-candidate','current-frame',defer],Operation],
-    Operation=['PolicyOperation',[candidate,defer],[target,['SessionTarget',Session]],
-        [skill,"host-maintenance"],[permissions,["maintenance.memory-rent"]],[egress,[]],
-        [costs,[['ResourceCost',"commands","units",1]]]],
     memberchk([target,['SessionTarget',Session]],Scope),
-    eval([typedOperationPolicyGate,[quote,Global],[quote,Scope],[quote,Operation],
-          defer,[quote,['SessionTarget',Session]]],['GateDecision',_,_]),
+    maplist(mm_idle_binding_valid(Session,Global,Scope), Bindings),
     eval([tpScopeValid,[quote,Global],'Global'],true),
     eval([tpScopeValid,[quote,Scope],[quote,['SessionTarget',Session]]],true),
-    eval([tpOperationValid,[quote,Operation]],true),
-    (mm_maintenance_idle(Owner,Global,Scope,[Binding]) -> true
+    (mm_maintenance_idle(Owner,Global,Scope,Bindings) -> true
      ; mm_budget_prepare(Global,Scope,Accounts),
        oc_dispatch_mutate((mm_budget_install(Accounts), retractall(mm_maintenance_idle(_,_,_,_)),
-           assertz(mm_maintenance_idle(Owner,Global,Scope,[Binding]))))).
+           assertz(mm_maintenance_idle(Owner,Global,Scope,Bindings))))).
+
+% Example: an idle binding is one declared sweep with exactly its own permission.
+mm_idle_binding_valid(Session, Global, Scope, Binding) :-
+    Binding=['HostCommandBinding',['host-maintenance',Op],
+        ['AdmissionRequest','propose-candidate','current-frame',defer],Operation],
+    mm_idle_sweep(Op), atom_string(Op, Name), string_concat("maintenance.", Name, Permission),
+    Operation=['PolicyOperation',[candidate,defer],[target,['SessionTarget',Session]],
+        [skill,"host-maintenance"],[permissions,[Permission]],[egress,[]],
+        [costs,[['ResourceCost',"commands","units",1]]]],
+    eval([typedOperationPolicyGate,[quote,Global],[quote,Scope],[quote,Operation],
+          defer,[quote,['SessionTarget',Session]]],['GateDecision',_,_]),
+    eval([tpOperationValid,[quote,Operation]],true).
 
 % Example: revoking idle grants retains queued observations and previously spent/reserved costs.
 mm_maintenance_revoke_idle :-
@@ -85,8 +94,8 @@ mm_maintenance_bindings(Command,Request,Operation) :-
 mm_maintenance_idle_resolve(Request,Command,Operation) :-
     mm_maintenance_idle_current(Owner),
     mm_maintenance_idle(Owner,_,_,Bindings), member(['HostCommandBinding',Command,Request,Operation],Bindings),
-    Command=['host-maintenance','memory-rent'],
-    mm_maintenance_handler('memory-rent','Host',mm_maintenance_rent), mm_maintenance_selected('memory-rent').
+    Command=['host-maintenance',Op], mm_idle_sweep(Op),
+    mm_maintenance_handler(Op,'Host',_), mm_maintenance_selected(Op).
 
 % Trusted adapters own their worker semantics and enforcement of engine/provider allowances.
 % Example: register a worker with dependency "pln"; absence of that selected adapter disables it.
@@ -100,7 +109,7 @@ mm_maintenance_register(Op, Dependency, Worker) :-
 mm_maintenance_available(Op, true) :-
     mm_maintenance_handler(Op,Dependency,_),
     (mm_maintenance_idle_current(_)
-     -> Op == 'memory-rent', Dependency == 'Host', mm_maintenance_handler(Op,'Host',mm_maintenance_rent)
+     -> mm_idle_sweep(Op), Dependency == 'Host'
      ; Dependency == 'Host' -> true
      ; catch(eval([hostReasonerSelection],Selected),_,fail), Selected == Dependency), !.
 mm_maintenance_available(_, false).
