@@ -38,6 +38,12 @@
 ;; Long-term store for replayed episode summaries; tests install a local store.
 !(bind! &episode-store (new-state hostEpisodeRemember))
 
+;; Queue this cycle's maintenance work: recharge, replay and failure evidence.
+;; Example: in Sleep with energy 0.5 -> ((MaintenanceQueued "recharge-7"))
+(= (produceHostMaintenance)
+    (eval (hostProduceMaintenance))
+)
+
 ;; This session's recorded failure causes, for the model's context.
 ;; Example: (knownFailureCauses) -> ((FailureCause (read-file "a.txt") "FileUnavailable" 2))
 (= (knownFailureCauses)

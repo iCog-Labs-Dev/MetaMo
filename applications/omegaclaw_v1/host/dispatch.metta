@@ -9,7 +9,7 @@
     completeHostConversation hostReadPlanRequired completeHostFrame admitHostCommitment))
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/host/host_maintenance.pl)
-   (hostMaintenanceStatuses hostMaintenanceRun))
+   (hostMaintenanceStatuses hostMaintenanceRun hostProduceMaintenance))
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/host/host_episodes.pl)
    (hostRecordEpisode hostFailureCauses))

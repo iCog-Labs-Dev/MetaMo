@@ -230,3 +230,46 @@ mm_maintenance_rent(Items,['MaintenanceWorkLimits',_,0,0,_],['MemoryRentAccounte
 mm_maintenance_recharge([['RechargeRequest',_]],['MaintenanceWorkLimits',_,0,0,_],Details) :-
     eval([selfModelNeedsRecharge],true),
     eval([rechargeSelfModel],Details).
+
+% Producers: each cycle's preparation queues real work for configured workers.
+% Example: in Sleep with energy 0.5, hostProduceMaintenance(R) queues one recharge.
+hostProduceMaintenance(Results) :-
+    with_mutex(omegaclaw_dispatch,
+        findall(Result, (mm_produce(Op, Id, Items), mm_maintenance_queue(Op, Id, Items, Result)), Results)).
+
+% A producer runs only for a configured, available operation with no pending batch.
+mm_produce_ready(Op) :-
+    mm_maintenance_bindings(['host-maintenance',Op],_,_), !,
+    mm_maintenance_available(Op, true),
+    once(mm_maintenance_owner(Owner)), \+ mm_maintenance_job(Op,_,_,_,Owner).
+
+% Example: Sleep, energy below its seed, cycle 7 -> "recharge-7".
+mm_produce('recharge-accounting', Id, [['RechargeRequest',Cycle]]) :-
+    mm_produce_ready('recharge-accounting'),
+    eval([constitutionalMode], 'Sleep'), eval([selfModelNeedsRecharge], true),
+    eval(['get-state','&cycle-count'], Cycle), integer(Cycle),
+    format(string(Id), "recharge-~d", [Cycle]).
+% Example: Sleep with unreplayed episode-1 and episode-4 -> "replay-episode-1".
+mm_produce('episode-replay', Id, Items) :-
+    mm_produce_ready('episode-replay'),
+    eval([constitutionalMode], 'Sleep'),
+    findall(E, mm_episode_replayable(E), Replayable), Replayable = [First|_],
+    length(Replayable, Count), Take is min(Count, 2), length(Ids, Take), append(Ids, _, Replayable),
+    findall(['ReplayEpisode',E], member(E, Ids), Items),
+    format(string(Id), "replay-~w", [First]).
+% Example: a third uncited failed read of a.txt -> "cause-episode-5" citing the group.
+mm_produce('evidence-restructuring', Id, [['FailureEvidence',Ids]]) :-
+    mm_produce_ready('evidence-restructuring'),
+    once(mm_maintenance_owner([Session,_])),
+    once(mm_failure_group(Session, Ids)),
+    last(Ids, Last), format(string(Id), "cause-~w", [Last]).
+
+% Up to the 16 latest failures of one command for one reason, with one not yet cited.
+mm_failure_group(Session, Ids) :-
+    setof(C-R, I^T^K^mm_episode(I,Session,T,C,'Failure',R,K), Groups),
+    member(Command-Reason, Groups),
+    findall(I, mm_episode(I,Session,_,Command,'Failure',Reason,_), All),
+    length(All, N), N >= 2,
+    (mm_failure_cause(Session, Command, Reason, Cited) -> true ; Cited = []),
+    subtract(All, Cited, [_|_]),
+    Skip is max(0, N-16), length(Prefix, Skip), append(Prefix, Ids, All).

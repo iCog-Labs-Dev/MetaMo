@@ -4,6 +4,7 @@
 !(bind! &last-host-commitment-admission (new-state ()))
 !(bind! &last-host-frame-completion (new-state ()))
 !(bind! &last-host-task-provisioning (new-state ()))
+!(bind! &last-maintenance-production (new-state ()))
 ;; Example: after Core admits a user frame, open its commitment before selection.
 (= (prepareHostStartup)
    (progn
@@ -13,6 +14,7 @@
       (change-state! &last-host-task-provisioning
          (sread (py-call (host_provisioning.provision_admitted_task))))
       (refreshTaskCommitment)
+      (change-state! &last-maintenance-production (produceHostMaintenance))
       1)
 )
 
