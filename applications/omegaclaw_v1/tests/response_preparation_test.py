@@ -259,7 +259,7 @@ class ResponsePreparationTests(unittest.TestCase):
             self.assertEqual(self.prepare(), '(ResponsePrepared "Observed summary")')
         client.chat.completions.create.assert_called_once()
         request = client.chat.completions.create.call_args.kwargs
-        self.assertEqual(request['model'], 'minimax/minimax-m3')
+        self.assertEqual(request['model'], 'minimax/minimax-m3.1-flash')
         self.assertEqual(request['max_tokens'], 16384)
         self.assertEqual(json.loads(request['messages'][1]['content'])['observations'][0]['content'],
                          'observed file content')
