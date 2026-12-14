@@ -59,8 +59,10 @@
 (MaintenanceCapability memory-rent Host (hostMaintenanceRun) Available RequiresConfiguredPendingWork)
 (MaintenanceCapability recharge-accounting Host (hostMaintenanceRun) Available RequiresConfiguredPendingWork)
 (MaintenanceCapability episode-replay Host (hostMaintenanceRun) Available RequiresConfiguredPendingWork)
-(MaintenanceCapability memory-compression Unassigned () Unavailable MissingBoundedHandler)
-(MaintenanceCapability memory-reencoding Unassigned () Unavailable MissingBoundedHandler)
+;; Deferred: declared Rumination work with no bounded handler or verifiable effect yet.
+;; Evidence restructuring is the delivered Rumination worker.
+(MaintenanceCapability memory-compression Unassigned () Unavailable DeferredOutOfScope)
+(MaintenanceCapability memory-reencoding Unassigned () Unavailable DeferredOutOfScope)
 (MaintenanceCapability evidence-restructuring Host (hostMaintenanceRun) Available RequiresConfiguredPendingWork)
 (MaintenanceCapability episode-retrieval Core (episodes) PrimitiveOnly UnboundedHistoryScan)
 (MaintenanceCapability memory-query Core (query) PrimitiveOnly RetrievalOnly)

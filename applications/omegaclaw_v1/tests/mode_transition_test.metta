@@ -6,6 +6,8 @@
    (memory-compression memory-reencoding legacy-frame-compaction frame-junk-cleanup))
 !(test (collapse (match &self (MaintenanceCapability $op $_ $_ Available $_) $op))
    (memory-rent recharge-accounting episode-replay evidence-restructuring))
+!(test (collapse (match &self (MaintenanceCapability $op $_ $_ Unavailable DeferredOutOfScope) $op))
+   (memory-compression memory-reencoding))
 !(test (collapse (match &self (MaintenanceCapability $op $_ $_ $_ $_)
    (match &self (CandidateSpec $op $_) $op))) ())
 !(test (collapse (match &self (MaintenanceCapability $op $_ $_ $_ $_)
