@@ -157,6 +157,47 @@ class ReadRequestTests(unittest.TestCase):
                 self.assertEqual(requirements.construct_read_steps(proposal), '()')
         self.provider.assert_not_called()
 
+    # Example: reads run first, then writes and appends, each with its own content.
+    def test_construct_write_steps_after_reads(self):
+        from host_records import encode, record
+        writes = [{'path': 'notes.txt', 'content': 'hello\n', 'mode': 'overwrite'},
+                  {'path': 'log.txt', 'content': '(send "x")', 'mode': 'append'}]
+        proposal = requirements.read_request_result('Proposed', ['a.txt'], 'ValidatedProposal', writes)
+        expected = [record('ExecutionStep', '1', record('read-file', 'a.txt')),
+                    record('ExecutionStep', '2', record('write-file', 'notes.txt', 'hello\n')),
+                    record('ExecutionStep', '3', record('append-file', 'log.txt', '(send "x")'))]
+        self.assertEqual(requirements.construct_read_steps(proposal), encode(expected))
+        only = requirements.read_request_result('Proposed', [], 'ValidatedProposal', writes[:1])
+        self.assertEqual(requirements.construct_read_steps(only), encode([
+            record('ExecutionStep', '1', record('write-file', 'notes.txt', 'hello\n'))]))
+        self.provider.assert_not_called()
+
+    # Example: a write needs a literal path, a known mode and bounded text content.
+    def test_extract_writes_validates_paths_modes_and_content(self):
+        request = 'Write a haiku to poem.txt and append done to log.txt'
+        writes = [{'path': 'poem.txt', 'content': 'old pond\n', 'mode': 'overwrite'},
+                  {'path': 'log.txt', 'content': 'done\n', 'mode': 'append'}]
+        self.provider.return_value = json.dumps({'writes': writes})
+        self.assertEqual(requirements.extract_read_request('Offline', request), {
+            'status': 'Proposed', 'files': [], 'reason': 'ValidatedProposal', 'writes': writes})
+        instruction = self.provider.call_args[0][1].split(':-:-:-:', 1)[0]
+        self.assertIn('"writes"', instruction)
+        bad = [{'writes': []}, {'writes': [dict(writes[0], mode='delete')]},
+               {'writes': [{'path': 'poem.txt', 'content': 'x'}]},
+               {'writes': [dict(writes[0], path='other.txt')]},
+               {'writes': [dict(writes[0], content=5)]},
+               {'writes': [dict(writes[0], content='a\x00b')]},
+               {'writes': [dict(writes[0], extra=1)]},
+               {'writes': [writes[0], dict(writes[0], mode='append')]},
+               {'files': ['poem.txt'], 'writes': [writes[0]]},
+               {'writes': [dict(writes[0], path=f'f{i}.txt') for i in range(9)]}]
+        for value in bad:
+            with self.subTest(value=value):
+                self.provider.return_value = json.dumps(value)
+                request = 'Write poem.txt ' + ' '.join(f'f{i}.txt' for i in range(9))
+                self.assertEqual(requirements.extract_read_request('Offline', request)['reason'],
+                                 'InvalidProposal')
+
     # Example: extraction feeds construction directly without a second provider request.
     def test_extract_then_construct(self):
         self.provider.return_value = '{"files":["b.txt","a.txt"]}'

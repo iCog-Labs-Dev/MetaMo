@@ -27,7 +27,8 @@
    (commitmentFixtureReset commitmentFixtureOpen))
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/tests/fixtures/write_plan.pl)
-   (writeFixtureResolvedWrites writeFixtureExecute writeFixtureEpisodeCommands))
+   (writeFixtureResolvedWrites writeFixtureExecute writeFixtureEpisodeCommands
+    writeFixtureEvidencePaths))
 !(commitmentFixtureReset)
 !(bind! &prevmsg (new-state ""))
 !(bind! &lastresults (new-state ""))
@@ -117,3 +118,5 @@
 ;; Episodes keep each written path, never the content.
 !(test (writeFixtureEpisodeCommands) (sread (py-call (write_fixture.episode_commands))))
 
+;; The completed plan's write results are its answer evidence.
+!(test (writeFixtureEvidencePaths) (sread (py-call (write_fixture.evidence_paths))))

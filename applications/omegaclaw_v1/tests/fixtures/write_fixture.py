@@ -82,3 +82,7 @@ def episode_commands():
     return host.encode([host.record('write-file', os.path.join(_root, 'notes.txt')),
                         host.record('append-file', os.path.join(_root, 'log.txt'))])
 
+
+# Example: the absolute paths the completed plan cites as evidence.
+def evidence_paths():
+    return host.encode([os.path.join(_root, 'notes.txt'), os.path.join(_root, 'log.txt')])

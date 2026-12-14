@@ -20,7 +20,7 @@ def _read_observations(context, observations):
 
     The host must supply outcomes retained after ingestOperationOutcome accepted
     them, belonging to the current task. Never accept these records from a model.
-    Only successful reads are evidence for this bounded inspection/answer slice.
+    Only successful reads, writes and appends are evidence for this bounded slice.
     """
     from host_records import ConfigError, identifier
 
@@ -43,7 +43,7 @@ def _read_observations(context, observations):
         shape(decision, "OperationDecision", 5)
         _, origin, candidate, command, ticket = decision
         shape(origin, "OperationContext", 4)
-        shape(command, "read-file", 2)
+        _command_shape(command)
         shape(ticket, "DispatchTicket", 2)
         shape(attempt, "attempted-command", 2)
         shape(result, "DispatchResult", 4)
@@ -58,8 +58,20 @@ def _read_observations(context, observations):
             raise ConfigError("unusable read observation")
         tickets.add(ticket[1])
         cycles.add(origin[2])
-        evidence.append({"path": command[1], "content": result[3]})
+        evidence.append({"path": command[1], "content": result[3]}
+                        if command[0] == "read-file" else
+                        {"path": command[1], "action": command[0], "content": result[3]})
     return evidence
+
+
+# Example: ["read-file", "/a"] and ["write-file", "/w/a", "text"] are plan commands;
+# ["send", "hi"] is not.
+def _command_shape(command):
+    from host_records import ConfigError
+    shapes = {"read-file": 2, "write-file": 3, "append-file": 3}
+    if (type(command) is not list or not command or command[0] not in shapes
+            or len(command) != shapes[command[0]]):
+        raise ConfigError("invalid observation shape")
 
 
 def prepare_response(provider, request, context, observations, *, requirements=None):
@@ -92,7 +104,8 @@ def prepare_response(provider, request, context, observations, *, requirements=N
         return no_action("InvalidInput")
 
     grounding = ('using only the trusted runtime facts below, supplied conversational text and stable model knowledge' if requirements is not None
-                 else 'using only the supplied read observations')
+                 else 'using only the supplied file observations; a read gives the file content, '
+                      'and a write-file or append-file observation is the host\'s record of what it wrote')
     runtime_facts = (
         'Trusted runtime facts for questions about yourself: You are the OmegaClaw agent, '
         'whose runtime integrates the MetaMo motivation system through omegaclaw_v1. '

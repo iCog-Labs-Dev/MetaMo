@@ -22,3 +22,9 @@ writeFixtureEpisodeCommands(Rows) :-
             ( mm_episode(_,_,_,Command,_,_,_), Command = [Skill|_],
               memberchk(Skill, ['write-file','append-file']) ),
             Rows).
+
+% Example: writeFixtureEvidencePaths(Paths) gives the paths of the completed
+% plan's answer evidence, reads and writes alike, in plan order.
+writeFixtureEvidencePaths(Paths) :-
+    mm_response_context(_, Owner),
+    mm_response_continuation(Owner, _, Paths, _, _).

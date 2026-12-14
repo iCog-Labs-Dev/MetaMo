@@ -94,6 +94,24 @@ class ResponsePreparationTests(unittest.TestCase):
             {'path': '/allowed/input.txt', 'content': 'second file\n"quoted" content'}])
         self.assertEqual((self.context, self.observations), before)
 
+    # Example: a successful write is evidence of what the host wrote, labelled as such.
+    def test_write_outcomes_are_labelled_evidence(self):
+        command = ['write-file', '/sandbox/notes.txt', 'hello']
+        summary = 'write-file: wrote 5 bytes to /sandbox/notes.txt'
+        write = copy.deepcopy(read_outcome(2, summary))
+        write[1][3] = command
+        write[2][1] = list(command)
+        self.observations.append(write)
+        self.assertEqual(self.prepare(), '(ResponsePrepared "File content summary.")')
+        system, payload = self.llm.callProvider.call_args[0][1].split(self.llm.PROMPT_DELIMITER, 1)
+        self.assertIn('write-file or append-file observation', system)
+        self.assertEqual(json.loads(payload)['observations'][1],
+                         {'path': '/sandbox/notes.txt', 'action': 'write-file', 'content': summary})
+        malformed = copy.deepcopy(write)
+        malformed[1][3] = ['write-file', '/sandbox/notes.txt']
+        malformed[2][1] = list(malformed[1][3])
+        self.assertIn('ResponseNoAction', self.prepare([read_outcome(), malformed]))
+
     def test_no_observations_and_bad_requests_skip_provider(self):
         for rows in ([], None, {}, 'summary', [read_outcome()] * 17):
             with self.subTest(rows=rows):

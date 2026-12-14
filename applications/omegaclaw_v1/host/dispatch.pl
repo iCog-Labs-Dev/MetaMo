@@ -315,12 +315,17 @@ mm_response_continuation(Owner, Proof, Paths, Observations, Pairs) :-
     maplist(mm_plan_read_evidence(Session,Frame,Commitment),Steps,Observations,Paths,Pairs).
 
 % Example: forged text, failed reads and results from a different session cannot be evidence.
+% A successful write or append is evidence too: its result says what was written.
 mm_plan_read_evidence(Session,Frame,Owner,['ExecutionStep',_,Command],Outcome,Path,[Owner,Outcome]) :-
-    Command=['read-file',Path],
+    mm_plan_command_path(Command,Path),
     Outcome=['OperationOutcome',Decision,['attempted-command',Command],'Success',Result],
     Decision=['OperationDecision',['OperationContext',Session,_,Frame],'execute-skill',Command,Ticket],
     Result=['DispatchResult','Executed','Feasible',Text], string(Text),
     oc_dispatch_result(Ticket,Command,Recorded), Recorded == Result.
+
+% Example: mm_plan_command_path(['append-file',"/w/log.txt","line"], "/w/log.txt").
+mm_plan_command_path(['read-file',Path], Path).
+mm_plan_command_path([Skill,Path,_], Path) :- mm_write_skill(Skill,_).
 
 % Example: queueing binds the completed-plan proof to the current response owner.
 mm_response_plan_contract(ExpectedOwner, Source) :-
