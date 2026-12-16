@@ -159,6 +159,15 @@ record it before Stage C:
 Do not imitate a hook by matching the model's text against the selected command,
 and do not wrap individual skills.
 
+**Trial result (16 December 2026).** Option 1 was tried on a throwaway branch of
+the pinned target. `tests/host_ingress_loop_test.metta` passed all 6 checks on
+Omega's loop, matching the Core control run, and the host-selected command ran
+without a model request. The loop change was +32/−5 lines. The rest of the
+519-line branch was source overlay code that belongs in MetaMo: the dispatch
+helpers, relation-evidence frame functions, host helpers and the local test
+channel. The model path, the context plugin's provider and IRC were not
+exercised.
+
 ## 4. Ownership and code reuse
 
 Keep MetaMo as an explicit dependency, pinned to a known revision. A thin Omega
@@ -225,6 +234,21 @@ Install its dependencies in an isolated environment.
 
 ### Stage A — imports, plugin loading and explicit startup
 
+Runtime prerequisites found by the trial:
+
+- Omega's Python needs 3.10 or newer (`X | None` annotations). The Python
+  embedded in SWI-Prolog through Janus must match; a Janus build against 3.9
+  fails when `src/logger.py` is imported.
+- `profile/policy.py` imports `py_landlock`, which exists only on Linux. Run
+  target tests on Linux or in Omega's Docker image, or leave the policy module
+  out of local runs explicitly and record that.
+- Omega modules expect `lib_omega`'s import order (`log` and `config` before
+  `skills`) and Omega's root on the Python path. Omega's own imports use the
+  package name `Omega`, so the resolver must map it as well as the host root.
+- `lib_llm` creates an OpenAI client when imported; offline runs must not load it.
+
+Then:
+
 - Add one thin integration plugin entry point using `loadOmegaPlugin`; initialize
   only after the context plugin has enabled frames.
 - `scripts/petta-imports.pl` hard-codes `repos/OmegaClaw-Core`. Make the host root
@@ -244,6 +268,12 @@ reports the missing capability.
 
 - Map the target current/root frame and relations to the bounded bundle,
   preserving identities, status, ownership, policies and resource fields.
+- The target frame plugin lacks the source's relation-evidence functions
+  (`cfv2-relations-of`, `cfv2-get-relations-with-evidence`,
+  `cfv2-record-relation-evidence` and their helpers). Without them the bundle
+  and policy output are empty. Load them from a MetaMo-owned module after the
+  plugin. `cfv2_compose_frame_relations` in the plugin's `frame_relation.py`
+  takes an extra `current_frames_repr` argument; test doubles must accept it.
 - In the `Input` event, admit new input once and open or refresh its commitment.
 - Apply observed outcomes, prepare host work, then publish one snapshot for mode
   evaluation and candidate selection, keeping native candidate order.
@@ -317,6 +347,10 @@ invokes no providers, engines or handlers.
 
 - Keep scenario/result formats, process isolation, outcome checks and the
   exporter; replace old host fixtures and launcher resolution.
+- Shared fixtures must load Omega as a set and replace whole modules for
+  doubles. Omega's `remember`, `query` and `receive` add equations beside a
+  fixture's definitions instead of replacing them, and `configure` adds an
+  equation on every call, so configuring a key twice yields two values.
 - Give every child process private configuration, memory, history, provider and
   channel settings.
 - Compare old/new native runs, then target native, NARS/PLN shadow and
@@ -353,6 +387,9 @@ Extend existing tests where they still apply, and add target coverage beside
 | Compression or re-encoding requested | Reported unavailable |
 | Restart and old snapshot copy | Motivational values restored; no stale execution authority |
 | Reversed benchmark run order | No state leakage between runs |
+| Offline fixture with Omega memory and channel modules | Doubles replace the modules; no second equation reaches a provider or network |
+| Configuration key set twice | One value |
+| Startup on Python 3.9 or without Landlock | Explicit refusal naming the missing requirement |
 
 ## 8. Commit strategy, rollback and completion
 
