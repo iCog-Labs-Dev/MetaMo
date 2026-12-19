@@ -80,6 +80,106 @@
     True
 )
 
+;; Canonical OpenPSI identity matrices are valid for the canonical dimensions.
+!(test
+    (let* (
+        ($goalIdentity (py-call (helpers.identity_matrix 8)))
+        ($modulatorIdentity (py-call (helpers.identity_matrix 6)))
+    )
+        (validateTranslationFunctor
+            (translationFunctor $goalIdentity $modulatorIdentity))
+    )
+    True
+)
+
+;; Reject a nonsquare goal matrix
+!(test
+    (validateTranslationFunctor
+        (translationFunctor
+            ((1.0 0.0)
+             (0.0 1.0)
+             (0.0 0.0))
+            ((1.0 0.0)
+             (0.0 1.0))
+        )
+    )
+    False
+)
+
+;; Reject square matrices that do not preserve the supplied state dimensions.
+!(test
+    (validateTranslationFunctorForState
+        (translationFunctor ((1.0 0.0 0.0) (0.0 1.0 0.0) (0.0 0.0 1.0))
+                            ((1.0 0.0) (0.0 1.0)))
+        (motivation (0.25 0.75) (0.125 0.25)))
+    False
+)
+
+!(test
+    (validateTranslationFunctorForState
+        (translationFunctor ((1.0 0.0) (0.0 1.0))
+                            ((1.0 0.0 0.0) (0.0 1.0 0.0) (0.0 0.0 1.0)))
+        (motivation (0.25 0.75) (0.125 0.25)))
+    False
+)
+
+;; Reject rectangular transforms even when their input columns match the vectors.
+!(test
+    (validateTranslationFunctorForState
+        (translationFunctor ((1.0 0.0) (0.0 1.0) (0.0 0.0))
+                            ((1.0 0.0) (0.0 1.0)))
+        (motivation (0.25 0.75) (0.125 0.25)))
+    False
+)
+
+!(test
+    (validateTranslationFunctorForState
+        (translationFunctor ((1.0 0.0) (0.0 1.0))
+                            ((1.0 0.0) (0.0 1.0) (0.0 0.0)))
+        (motivation (0.25 0.75) (0.125 0.25)))
+    False
+)
+
+;; Reject a nonsquare modulator matrix
+!(test
+    (validateTranslationFunctor
+        (translationFunctor
+            ((1.0 0.0)
+             (0.0 1.0))
+            ((1.0 0.0 0.0)
+             (0.0 1.0 0.0))
+        )
+    )
+    False
+)
+
+;; Canonical identity transforms preserve standard goal and modulator vectors.
+!(test
+    (let* (
+        ($goalIdentity (py-call (helpers.identity_matrix 8)))
+        ($modulatorIdentity (py-call (helpers.identity_matrix 6)))
+        ($state (motivation
+            (0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8)
+            (0.1 0.2 0.3 0.4 0.5 0.6)))
+    )
+        (simulatePeer
+            (translationFunctor $goalIdentity $modulatorIdentity)
+            $state)
+    )
+    (motivation
+        (0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8)
+        (0.1 0.2 0.3 0.4 0.5 0.6))
+)
+
+;; Nonidentity square transforms preserve dimensions and clip out-of-range values.
+!(test
+    (simulatePeer
+        (translationFunctor
+            ((2.0 0.0) (0.0 0.5))
+            ((0.0 2.0) (2.0 0.0)))
+        (motivation (0.75 0.5) (0.25 0.75)))
+    (motivation (1.0 0.25) (1.0 0.5))
+)
 ;; Verify that simulatePeer correctly transforms a state using identity matrices.
 !(test
     (simulatePeer
