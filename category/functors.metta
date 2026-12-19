@@ -137,17 +137,32 @@
     $modTranslation
 )
 
-;; Validates that the goal translation matrix in the functor is square.
-;; Example: (validateTranslationFunctor myFunctor) -> True (if gMatrix is square)
+;; Validates that both translation matrices are square.
+;; Example: (validateTranslationFunctor myFunctor) -> True when both matrices are square.
 (= (validateTranslationFunctor (translationFunctor $goalTranslation $modTranslation))
-    (matrixIsSquare $goalTranslation)
+    (and (matrixIsSquare $goalTranslation)
+         (matrixIsSquare $modTranslation))
 )
 
-;; Simulates a peer's motivational state by applying translation matrices to goals and modulators.
+;; Validates that a square translation functor preserves the dimensions of a state.
+(= (validateTranslationFunctorForState (translationFunctor $goalTranslation $modTranslation) (motivation $goals $modulators))
+    (and
+        (validateTranslationFunctor (translationFunctor $goalTranslation $modTranslation))
+        (and
+            (== (size-atom $goalTranslation) (size-atom $goals))
+            (== (size-atom $modTranslation) (size-atom $modulators))))
+)
+
+;; Simulates a peer's motivational state after checking that both transforms preserve vector dimensions.
 ;; Example: (simulatePeer myFunctor (motivation goals mods))
 (= (simulatePeer (translationFunctor $goalTranslation $modTranslation) (motivation $goals $modulators))
-    (motivation
-        (clipVector (matrixVectorDot $goalTranslation $goals) 0.0 1.0)
-        (clipVector (matrixVectorDot $modTranslation $modulators) 0.0 1.0)
+    (let* (
+        ($dimensionsValid (validateTranslationFunctorForState (translationFunctor $goalTranslation $modTranslation) (motivation $goals $modulators)))
+        ($_ (assert $dimensionsValid))
+    )
+        (motivation
+            (clipVector (matrixVectorDot $goalTranslation $goals) 0.0 1.0)
+            (clipVector (matrixVectorDot $modTranslation $modulators) 0.0 1.0)
+        )
     )
 )
