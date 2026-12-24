@@ -247,7 +247,7 @@ field to the existing version-1 JSON configuration:
 "destination": {"channel": "local", "recipient": "stdout"}
 ```
 
-Destination metadata initially supports Core's local test-channel stdout outbox. Irc destination metadata and binding below
+Destination metadata initially supports the local channel's stdout outbox (MetaMo's `host/local_channel.py`). Irc destination metadata and binding below
 extends metadata to IRC; executable IRC routing remains authoritative irc routing and dispatch guard. Both fields are
 required for local destinations; null, missing,
 unknown, extra or unsupported values are rejected before policy installation.
@@ -584,7 +584,9 @@ The dispatch adapter reuses the existing feasibility gate, then checks Core's
 actual `commchannel` under the dispatch lock. A send requires `local` routing
 and exactly `local:stdout` operation egress; otherwise it is blocked with
 `DestinationMismatch`. The existing exact-command and replay checks apply.
-The host must initialize Core's local channel separately.
+The host must import and initialize the local channel separately: MetaMo
+supplies `host/local_channel.py`, which Core's `local` branches in
+`src/channels.metta` call by module name.
 
 This binding accepts fixed host-supplied text. Response preparation now provides a separate
 preparation helper; capture prepared commands connects explicitly queued preparation to normal capture.
