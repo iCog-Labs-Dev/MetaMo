@@ -21,20 +21,25 @@ def main() -> int:
     parser.add_argument("--report", type=Path, help="Write import edges and physical source paths as JSON")
     parser.add_argument("--host-config", type=Path,
                         help="Trusted v1 command/policy JSON; bound once to the first active frame")
+    parser.add_argument("--host-root", type=Path, default=os.environ.get("OMEGACLAW_HOST_ROOT") or None,
+                        help="Host checkout behind the OmegaClaw-Core and Omega packages; defaults to "
+                             "OMEGACLAW_HOST_ROOT, then <workspace>/repos/OmegaClaw-Core")
     args, runtime_args = parser.parse_known_args()
     workspace = args.workspace.expanduser().resolve()
     entry = args.entry.expanduser().resolve()
-    for path in (workspace / "src/metta.pl", workspace / "lib/lib_import.metta", entry):
+    host = Path(args.host_root or workspace / "repos/OmegaClaw-Core").expanduser().resolve()
+    for path in (workspace / "src/metta.pl", workspace / "lib/lib_import.metta", host / "src/loop.metta", entry):
         if not path.is_file():
             parser.error(f"Required source is missing: {path}")
     report = str(args.report.resolve()) if args.report else "-"
     command = [
         "swipl", "--stack_limit=8g", "-q", "-s", str(REPO / "scripts/petta-imports.pl"),
-        "--", str(workspace), str(REPO), str(entry),
+        "--", str(workspace), str(REPO), str(host), str(entry),
         "audit" if args.audit else "run", report, "-s", *runtime_args,
     ]
     # Preserve the normal runtime cwd unless an isolated run explicitly supplies one.
-    environment = os.environ.copy()
+    # Nested launches inherit the resolved host root, not a relative or overridden value.
+    environment = {**os.environ, "OMEGACLAW_HOST_ROOT": str(host)}
     if args.host_config:
         config = args.host_config.expanduser().resolve()
         if not config.is_file():

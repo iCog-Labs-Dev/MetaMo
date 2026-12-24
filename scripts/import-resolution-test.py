@@ -89,6 +89,104 @@ class ImportResolutionTest(unittest.TestCase):
         self.assertEqual(engines, {str(WORKSPACE / "lib" / name)
                                   for name in ("lib_nars.metta", "lib_pln.metta")})
 
+    # A minimal host checkout: src/probe.metta prints a marker once per load and
+    # defines (hostValue); src/hostenv.py reports the root a runtime inherits.
+    # Example: self.fake_host() -> <temp>/host
+    def fake_host(self):
+        host = self.root / "host"
+        (host / "src").mkdir(parents=True)
+        (host / "src/loop.metta").write_text("")
+        (host / "src/probe.metta").write_text('!(println! "HOST-PROBE-LOADED")\n(= (hostValue) 7)\n')
+        (host / "src/hostenv.py").write_text(
+            "import os\n\ndef root():\n    return os.environ['OMEGACLAW_HOST_ROOT']\n")
+        return host
+
+    # Audits entry and returns {requested import: resolved path} for the entry's own imports.
+    # Example: self.audit_imports(entry) -> {"[library,'Omega','./src/probe']": '/tmp/.../probe.metta'}
+    def audit_imports(self, entry, *args, env=None):
+        report = self.root / "host-imports.json"
+        result = subprocess.run(
+            [sys.executable, str(LAUNCHER), str(entry), "--workspace", str(WORKSPACE),
+             "--audit", "--report", str(report), *args],
+            cwd=self.root, text=True, capture_output=True, timeout=30, env=env,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        owner = str(entry.resolve())
+        return {edge["requested"]: edge["resolved"] for edge in json.loads(report.read_text())
+                if edge["owner"] == owner}
+
+    # Both package names resolve to Core's file when no host root is configured.
+    # Example: (library Omega ./src/loop) -> <workspace>/repos/OmegaClaw-Core/src/loop.metta
+    def test_host_root_defaults_to_core_for_both_package_names(self):
+        entry = self.root / "default-host.metta"
+        entry.write_text("!(import! &self (library OmegaClaw-Core src/loop))\n"
+                         "!(import! &self (library Omega ./src/loop))\n")
+        env = {k: v for k, v in os.environ.items() if k != "OMEGACLAW_HOST_ROOT"}
+        loop = str((WORKSPACE / "repos/OmegaClaw-Core/src/loop.metta").resolve())
+        self.assertEqual(self.audit_imports(entry, env=env), {
+            "[library,'OmegaClaw-Core','src/loop']": loop,
+            "[library,'Omega','./src/loop']": loop,
+        })
+
+    # --host-root and OMEGACLAW_HOST_ROOT serve both names from one file, loaded once.
+    # Example: --host-root <temp>/host -> both imports resolve to <temp>/host/src/probe.metta
+    def test_configured_host_root_serves_both_package_names(self):
+        host = self.fake_host()
+        probe = str((host / "src/probe.metta").resolve())
+        entry = self.root / "configured-host.metta"
+        entry.write_text("!(import! &self (library OmegaClaw-Core src/probe))\n"
+                         "!(import! &self (library Omega ./src/probe))\n"
+                         "!(test (hostValue) 7)\n")
+        expected = {"[library,'OmegaClaw-Core','src/probe']": probe, "[library,'Omega','./src/probe']": probe}
+        self.assertEqual(self.audit_imports(entry, "--host-root", str(host)), expected)
+        env = {**os.environ, "OMEGACLAW_HOST_ROOT": str(host)}
+        self.assertEqual(self.audit_imports(entry, env=env), expected)
+        imports = entry.read_text().splitlines()[:2]
+        for index, line in enumerate(imports):
+            single = self.root / f"alias-{index}.metta"
+            single.write_text(f"{line}\n!(test (hostValue) 7)\n")
+            with self.subTest(alias=line):
+                self.assert_probe_loads_once(single, host)
+        self.assert_probe_loads_once(entry, host)
+
+    # Runs entry against host and checks one probe load and one passing test.
+    # Example: self.assert_probe_loads_once(entry, host)
+    def assert_probe_loads_once(self, entry, host):
+        result = self.launch(entry, "--host-root", str(host))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(result.stdout.count("HOST-PROBE-LOADED"), 1, result.stdout)
+        self.assertEqual(result.stdout.count("✅"), 1, result.stdout)
+
+    # The runtime sees the resolved absolute root: the CLI beats the environment,
+    # and a relative environment value is resolved against the caller's directory.
+    # Example: OMEGACLAW_HOST_ROOT=host from <temp> -> runtime sees <temp>/host
+    def test_runtime_inherits_the_resolved_host_root(self):
+        host = self.fake_host()
+        entry = self.root / "host-env.metta"
+        entry.write_text('!(import! &self (library Omega src/hostenv.py))\n'
+                         '!(println! (py-call (hostenv.root)))\n')
+        cases = (({"OMEGACLAW_HOST_ROOT": "host"}, ()),
+                 ({"OMEGACLAW_HOST_ROOT": str(self.root / "absent")}, ("--host-root", str(host))))
+        for overrides, args in cases:
+            with self.subTest(env=overrides, args=args):
+                result = subprocess.run(
+                    [sys.executable, str(LAUNCHER), str(entry), "--workspace", str(WORKSPACE), *args],
+                    cwd=self.root, text=True, capture_output=True, timeout=30,
+                    env={**os.environ, **overrides},
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn(str(host.resolve()), result.stdout)
+
+    # A root without src/loop.metta is refused before anything runs.
+    # Example: --host-root <temp> -> exit 2 naming src/loop.metta
+    def test_host_root_without_loop_is_rejected(self):
+        entry = self.root / "no-host.metta"
+        entry.write_text("!(println! \"MUST-NOT-RUN\")\n")
+        result = self.launch(entry, "--host-root", str(self.root))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("src/loop.metta", result.stderr)
+        self.assertNotIn("MUST-NOT-RUN", result.stdout)
+
     def test_missing_import_is_fatal_before_entry_execution(self):
         entry = self.root / "missing.metta"
         entry.write_text('!(println! "MUST-NOT-RUN")\n!(import! &self "absent")\n')

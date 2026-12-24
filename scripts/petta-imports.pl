@@ -95,12 +95,19 @@ mm_report(File) :-
     setup_call_cleanup(open(File, write, Out),
                        json_write_dict(Out, Edges, [width(0)]), close(Out)).
 
+% Both host package names resolve to the one configured host checkout: Core's
+% name, used by MetaMo's imports, and the name Omega's own imports use.
+% Example: mm_host_root('/w/repos/OmegaClaw-Core') maps (library Omega src/loop)
+% and (library OmegaClaw-Core src/loop) to the same file.
+mm_host_root(Host) :-
+    forall(member(Package, ['OmegaClaw-Core', 'Omega']),
+           assertz(mm_root(Package, Host))).
+
 mm_main :-
-    current_prolog_flag(argv, [Workspace, MetaMo, Entry, Mode, Report|_]),
+    current_prolog_flag(argv, [Workspace, MetaMo, Host, Entry, Mode, Report|_]),
     assertz(mm_root(petta, Workspace)), assertz(mm_root('MetaMo', MetaMo)),
-    directory_file_path(Workspace, 'repos/OmegaClaw-Core', Omega),
+    mm_host_root(Host),
     directory_file_path(Workspace, 'repos/petta_lib_chromadb', Chroma),
-    assertz(mm_root('OmegaClaw-Core', Omega)),
     assertz(mm_root(petta_lib_chromadb, Chroma)),
     directory_file_path(Workspace, 'src/metta.pl', Compiler),
     consult(Compiler),
