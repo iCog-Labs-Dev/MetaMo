@@ -36,7 +36,7 @@ class ImportResolutionTest(unittest.TestCase):
         output = result.stdout + result.stderr
         self.assertEqual(result.returncode, 0, output[-5000:])
         self.assertNotIn("❌", output)
-        self.assertEqual(output.count("✅"), 77, output[-5000:])
+        self.assertEqual(output.count("✅"), 78, output[-5000:])
 
     def test_native_reasoner_and_minimal_loop_with_bounded_stack(self):
         # Both commands bypass our import cache. The second invokes the same
