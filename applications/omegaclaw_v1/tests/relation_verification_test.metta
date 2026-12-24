@@ -281,3 +281,33 @@
 
 ;; No verification, refutation or answer ever merged, removed or rewrote a frame.
 !(test (get-state &cfv2-active-framespace) (get-state &frames-before-verification))
+
+;; ---------------------------------------------------------------------------
+;; Guards for moving the evidence code between repositories
+;; ---------------------------------------------------------------------------
+
+;; Each accessor has exactly one definition, so each call gives exactly one result.
+!(test (size-atom (collapse (cfv2-get-relation "other"))) 1)
+
+!(test (size-atom (collapse (cfv2-get-relations-with-evidence "other"))) 1)
+
+!(test (size-atom (collapse (cfv2-relation-evidence-status "other" "same-a" Supersedes))) 1)
+
+;; Frame initialization clears relations and evidence; composition still leaves
+;; out refuted relations afterwards, and a reused frame ID starts Unverified.
+!(cfv2-init-context-frames)
+
+!(test (get-state &cfv2-relation-evidence) ())
+
+!(change-state! &cfv2-relational-space
+    ((Relation (FrameID-1 "child") (FrameID-2 "parent") (Class DuplicateOf)
+        (Reason "nearly identical") (Confidence 0.99))))
+
+!(test (cfv2-relation-evidence-status "child" "parent" DuplicateOf) Unverified)
+
+!(test (size-atom (cfv2-get-relation "child")) 1)
+
+!(test (cfv2-record-relation-evidence "child" "parent" DuplicateOf 0 Refuted host-check (parent-child))
+    (RelationEvidenceRecorded "child" "parent" DuplicateOf Refuted 1))
+
+!(test (cfv2-get-relation "child") ())
