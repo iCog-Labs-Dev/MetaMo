@@ -35,9 +35,10 @@ def provider():
     if os.environ.get('GATEWAY_URL'):
         raise RuntimeError('This profile verifies direct ASICloud; unset GATEWAY_URL')
     model._client = model._create_client().with_options(timeout=30, max_retries=0)
-    confirmation = llm.executionConfirmationScore(
+    import provider_classifiers as classifiers
+    confirmation = classifiers.executionConfirmationScore(
         'ASICloud', 'Yes, go ahead and read that file.', 'Read the approved local test file.')
-    semantics = llm.extractSemantics('ASICloud', MESSAGE)
+    semantics = classifiers.extractSemantics('ASICloud', MESSAGE)
     response = llm.callProvider('ASICloud',
         'Return exactly the empty MeTTa command list (). No explanation.', 512, 'low')
     passed = confirmation > .75 and 'execution-request' in semantics and response.strip() == '()'
@@ -55,7 +56,8 @@ def memory():
     assert len(vector) == 1024 and all(math.isfinite(x) for x in vector)
     item = memory.remember(PAYLOAD, vector, '2026-09-24')
     rows = memory.query(vector, 1)
-    parsed = llm.parseMotivosState(rows)
+    import persistence_helpers
+    parsed = persistence_helpers.parseMotivosState(rows)
     frames = frame_relation._get_collection('Local')
     # Verify actual frame-sketch collection IO in the same persistent store.
     frames.add(ids=['readiness-frame'], embeddings=[vector], documents=['synthetic frame'])

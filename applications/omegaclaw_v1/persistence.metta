@@ -1,3 +1,4 @@
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/persistence_helpers.py))
 ;; Motivational State Persistence
 ;; Stores X=(G,M,S) in long-term ChromaDB memory so that the motivational state survives session boundaries.
 
@@ -69,7 +70,7 @@
    (let* (
       ($_ (println! ("Querying long-term memory for prior motivational state...")))
       ($results (eval (query (persistenceKey))))
-      ($parsed (sread (py-call (lib_llm_ext.parseMotivosState $results))))
+      ($parsed (sread (py-call (persistence_helpers.parseMotivosState $results))))
    )
       (if (and (!= $parsed ()) (!= $parsed (Error)))
           (let $result (restoreParsedMotivationalState $parsed)

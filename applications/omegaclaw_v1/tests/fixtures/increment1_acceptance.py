@@ -15,9 +15,10 @@ _printing_spies = []
 def begin_printing_probe():
     global _printing_stack, _printing_spies
     import lib_llm_ext
+    import provider_classifiers
     channel = sys.modules['irc' if _channel == 'irc' else 'local_channel']
-    targets = [(lib_llm_ext, name) for name in
-               ('callProvider', 'executionConfirmationScore', 'extractSemantics')]
+    targets = [(lib_llm_ext, 'callProvider')]
+    targets += [(provider_classifiers, name) for name in ('executionConfirmationScore', 'extractSemantics')]
     targets.append((channel, 'send_message'))
     _printing_stack = ExitStack()
     _printing_spies = [_printing_stack.enter_context(patch.object(module, name, wraps=getattr(module, name)))

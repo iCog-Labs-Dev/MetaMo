@@ -11,11 +11,11 @@
 (= (query $key) (("time" (get-state &helper-memory))))
 
 !(py-call (provider_helpers_fixture.reply "{\"score\":0.9}"))
-!(test (py-call (lib_llm_ext.executionConfirmationScore "ASICloud" "Go ahead" "Read file")) 0.9)
+!(test (py-call (provider_classifiers.executionConfirmationScore "ASICloud" "Go ahead" "Read file")) 0.9)
 !(py-call (provider_helpers_fixture.reply "{\"execution-request\":0.8}"))
-!(test (sread (py-call (lib_llm_ext.extractSemantics "ASICloud" "Read file"))) ((signal execution-request 0.8)))
+!(test (sread (py-call (provider_classifiers.extractSemantics "ASICloud" "Read file"))) ((signal execution-request 0.8)))
 !(py-call (provider_helpers_fixture.reply "{\"verified-success\":1}"))
-!(test (sread (py-call (lib_llm_ext.extractSemantics "ASICloud" "done"))) ())
+!(test (sread (py-call (provider_classifiers.extractSemantics "ASICloud" "done"))) ())
 
 !(replaceGoal progress 0.4)
 !(replaceAntiGoal harm 0.8)

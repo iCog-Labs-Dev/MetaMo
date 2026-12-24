@@ -1,4 +1,6 @@
 """Test-only provider responses; appraisal weights and scoring remain real."""
+# MetaMo's provider_classifiers uses this module's classifiers instead of its own.
+PROVIDES_CLASSIFIERS = True
 _semantic_responses = {}
 _confirmation_responses = {}
 
@@ -39,9 +41,3 @@ def extractSemantics(provider, message):
         raise ValueError("fixture requires explicit Offline provider")
     _calls["semantics"] += 1
     return _semantic_responses.get(message, "()")
-
-
-def parseMotivosState(raw):
-    if raw not in ("", [], None):
-        raise ValueError("offline fixture expects empty memory")
-    return "()"

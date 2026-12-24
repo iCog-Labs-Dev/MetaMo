@@ -14,6 +14,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = Path(os.environ["OMEGACLAW_LIVE_OUTPUT"]).resolve()
 sys.path.insert(0, str(ROOT / 'repos/OmegaClaw-Core'))
+sys.path.insert(0, str(ROOT / 'MetaMo/applications/omegaclaw_v1/host'))
 
 
 def runtime():
@@ -44,8 +45,9 @@ def provider():
     model._client = model._create_client().with_options(timeout=30, max_retries=0)
     report = {'provider': 'ASICloud', 'model': model._model_name}
     try:
-        report['confirmation'] = llm.executionConfirmationScore('ASICloud', 'Yes, go ahead and read that file.', 'Read the approved local test file.')
-        report['semantics'] = llm.extractSemantics('ASICloud', 'Please read the approved local test file.')
+        import provider_classifiers as classifiers
+        report['confirmation'] = classifiers.executionConfirmationScore('ASICloud', 'Yes, go ahead and read that file.', 'Read the approved local test file.')
+        report['semantics'] = classifiers.extractSemantics('ASICloud', 'Please read the approved local test file.')
         report['passed'] = report['confirmation'] > .75 and 'execution-request' in report['semantics']
     except Exception as error:
         report['error_type'] = type(error).__name__
@@ -81,7 +83,8 @@ def memory():
     vector = llm.useLocalEmbedding(payload)
     item = memory.remember(payload, vector, '2026-09-24')
     rows = memory.query(vector, 1)
-    parsed = llm.parseMotivosState(rows)
+    import persistence_helpers
+    parsed = persistence_helpers.parseMotivosState(rows)
     frame_relation._get_collection('Local')
     same_path = (memory.CLIENT.get_settings().persist_directory ==
                  frame_relation._chroma_client.get_settings().persist_directory)

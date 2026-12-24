@@ -3,6 +3,7 @@
 These used to live in the host's own helper module; Omega's has none of them.
 """
 import json
+import math
 import os
 import re
 
@@ -67,6 +68,12 @@ def unique_object(pairs) -> dict:
             raise ValueError("duplicate field")
         result[key] = value
     return result
+
+
+# A finite int or float in [0, 1]; booleans are not scores.
+# Example: unit_score(0.4) -> True; unit_score(True) -> False; unit_score(float('nan')) -> False
+def unit_score(value) -> bool:
+    return type(value) in (int, float) and math.isfinite(value) and 0 <= value <= 1
 
 
 # Example: identifier("step-1") -> True; identifier("  ") -> False

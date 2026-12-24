@@ -1,3 +1,4 @@
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/provider_classifiers.py))
 ;; Trusted, session-only observation publication. No execution or policy grants.
 ;; Loaded after operation_selection; functions inspect command-bearing data quoted.
 !(bind! &signal-observation-state (new-state (SignalObservationState "local-signals" 0 ())))
@@ -265,9 +266,9 @@
         ($task (frameRuntimeText (frameRuntimeActiveTask $bundle)))
         ($new (frameRuntimeNewMessage $bundle))
         ($confirmation (if $new (catch (py-call
-            (lib_llm_ext.executionConfirmationScore $provider $input $task))) 0))
+            (provider_classifiers.executionConfirmationScore $provider $input $task))) 0))
         ($semantics (if $new (catch (sread (py-call
-            (lib_llm_ext.extractSemantics $provider $input)))) ()))
+            (provider_classifiers.extractSemantics $provider $input)))) ()))
         ($result (hostRecordClassifications $bundle $snapshot $provider $confirmation $semantics))
         ($retained (filter-atom (get-state &signal-classifications) $row
             (fsReference (index-atom $row 1))))
