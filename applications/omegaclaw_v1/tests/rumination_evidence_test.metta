@@ -6,7 +6,7 @@
    (replayFixtureEpisode))
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/tests/fixtures/rumination_evidence.pl)
-   (evidenceFixtureQueue))
+   (evidenceFixtureQueue evidenceFixtureGroups))
 
 ;; The FailureCause rows of a completed restructuring, without their commands.
 ;; Example: one merged cause -> (("FileUnavailable" 2 ("episode-1" "episode-2")))
@@ -73,3 +73,27 @@
 !(test (commitmentSnapshot) (CommitmentSnapshot "boundary-task" (get-state &cfv2-current-frame-id)
    (let (CommitmentSnapshot $_ $_ $revision $_ $_) (commitmentSnapshot) $revision) Open
    (let (CommitmentSnapshot $_ $_ $_ $_ $summary) (commitmentSnapshot) $summary)))
+
+;; A batch above the eight-item limit records eight causes now and the rest in a later cycle.
+!(test (evidenceFixtureGroups "cause-many" 9) (MaintenanceQueued "cause-many"))
+!(setConstitutionalMode Rumination)
+!(test (boundaryCycle evidence-limit) 1)
+!(test (selectedHostCommand) (quote (host-maintenance evidence-restructuring)))
+!(test (let (DispatchResult Executed Feasible (MaintenanceCompleted $_ $id $count $_))
+   (fullLoopDispatch evidence-limit (coreLoopDispatchBegin) (selectedHostCommand)) ($id $count))
+   ("cause-many" 8))
+!(test (size-atom (knownFailureCauses)) 9)
+;; A fresh ticket in the same cycle cannot obtain another per-cycle allowance.
+!(test (let (DispatchResult $status $_ $_)
+   (coreDispatchCommand (coreDispatchCapture (AdmissionRequest propose-candidate current-frame self-improve))
+      (quote (host-maintenance evidence-restructuring))) $status) Blocked)
+!(test (size-atom (knownFailureCauses)) 9)
+!(setConstitutionalMode Rumination)
+!(test (boundaryCycle evidence-remainder) 1)
+!(test (selectedHostCommand) (quote (host-maintenance evidence-restructuring)))
+!(test (let (DispatchResult Executed Feasible (MaintenanceCompleted $_ $id $count $_))
+   (fullLoopDispatch evidence-remainder (coreLoopDispatchBegin) (selectedHostCommand)) ($id $count))
+   ("cause-many" 1))
+!(test (size-atom (knownFailureCauses)) 10)
+!(test (map-atom (knownFailureCauses) $row (let (FailureCause $_ $_ $count) $row $count))
+   (3 2 2 2 2 2 2 2 2 2))
