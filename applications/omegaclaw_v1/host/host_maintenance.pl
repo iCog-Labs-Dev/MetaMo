@@ -157,10 +157,22 @@ mm_maintenance_enqueue(Op,Id,Items,Owner,Result) :-
          ; Result=['MaintenanceRejected','ConflictingBatch'])
      ; mm_maintenance_job(Op,_,_,_,Owner)
      -> Result=['MaintenanceRejected','PendingBatch']
-     ; aggregate_all(count,(mm_maintenance_done(_,_,_,_);mm_maintenance_job(_,_,_,_,_)),Count), Count >= 128
+     ; \+ mm_maintenance_audit_room
      -> Result=['MaintenanceRejected','AuditLimit']
      ; oc_dispatch_mutate(assertz(mm_maintenance_job(Op,Id,Items,Items,Owner))),
        Result=['MaintenanceQueued',Id]).
+
+% Keeps the audit log below 128 records so a long-running session never stalls.
+% The oldest completed batches leave first; pending batches are never evicted, so
+% duplicate detection covers the retained records only.
+% Example: 128 completed records -> the oldest is retracted, leaving room for one more.
+mm_maintenance_audit_room :-
+    aggregate_all(count,(mm_maintenance_done(_,_,_,_);mm_maintenance_job(_,_,_,_,_)),Count),
+    Count < 128, !.
+mm_maintenance_audit_room :-
+    once(mm_maintenance_done(Op,Id,Items,Owner)),
+    oc_dispatch_mutate(retract(mm_maintenance_done(Op,Id,Items,Owner))),
+    mm_maintenance_audit_room.
 
 % Example: snapshots expose counts/identity only, never raw queued evidence or memories.
 hostMaintenanceStatuses(Rows) :-

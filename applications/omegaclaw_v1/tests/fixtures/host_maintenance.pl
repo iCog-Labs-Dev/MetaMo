@@ -42,3 +42,14 @@ maintenance_fixture_slow(Items,Limits,Details) :-
 maintenance_fixture_probe(Items,_,['ProbeProcessed',After]) :-
     maintenanceFixtureProcessed(Before), length(Items,Count), After is Before+Count,
     retractall(maintenance_fixture_processed(_)), assertz(maintenance_fixture_processed(After)).
+% Seeds the audit log with Count completed rent batches for the current owner,
+% standing in for the earlier maintenance of a long-running session.
+% Example: maintenanceFixtureHistory(128, true) records "history-1" to "history-128".
+maintenanceFixtureHistory(Count,true) :-
+    once(mm_maintenance_owner(Owner)),
+    oc_dispatch_mutate(forall(between(1,Count,N),
+        (format(string(Id),"history-~d",[N]),
+         assertz(mm_maintenance_done('memory-rent',Id,[['MemoryRentCharge',Id,1]],Owner))))).
+% Example: maintenanceFixtureAudit(C) counts completed and pending batch records.
+maintenanceFixtureAudit(Count) :-
+    aggregate_all(count,(mm_maintenance_done(_,_,_,_);mm_maintenance_job(_,_,_,_,_)),Count).

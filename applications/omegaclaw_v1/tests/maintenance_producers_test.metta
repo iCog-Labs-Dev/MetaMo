@@ -4,6 +4,9 @@
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/tests/fixtures/sleep_replay.pl)
    (replayFixtureEpisode replayFixtureStore replayFixtureStored))
+!(import_prolog_functions_from_file
+   (library MetaMo applications/omegaclaw_v1/tests/fixtures/host_maintenance.pl)
+   (maintenanceFixtureQueue maintenanceFixtureHistory maintenanceFixtureAudit))
 
 ;; True when exactly one batch was queued; otherwise the results themselves.
 ;; Example: (testQueuedOne ((MaintenanceQueued "recharge-1"))) -> True
@@ -73,3 +76,20 @@
 !(test (produceHostMaintenance) ())
 !(test (let (EpisodeRecorded $id Failure) (replayFixtureEpisode Failure "b.txt" 43) True) True)
 !(test (testQueuedOne (produceHostMaintenance)) True)
+
+;; A long-running session's audit history never blocks new work. At 128 records the
+;; oldest completed ones give way; pending work stays and recent duplicates are still found.
+!(setConstitutionalMode Rumination)
+!(test (boundaryCycle producers-evidence-again) 1)
+!(test (let (DispatchResult $status $_ $_)
+   (fullLoopDispatch producers-evidence-again (coreLoopDispatchBegin) (selectedHostCommand)) $status) Executed)
+!(test (maintenanceFixtureHistory 128) True)
+!(test (> (maintenanceFixtureAudit) 128) True)
+!(test (let (EpisodeRecorded $id Failure) (replayFixtureEpisode Failure "b.txt" 44) True) True)
+!(test (testQueuedOne (produceHostMaintenance)) True)
+!(test (maintenanceFixtureAudit) 128)
+!(test (maintenanceFixtureQueue "history-128" ((MemoryRentCharge "history-128" 1)))
+   (MaintenanceDuplicate "history-128"))
+;; Duplicate detection covers the retained records only; an evicted ID is new work.
+!(test (maintenanceFixtureQueue "history-1" ((MemoryRentCharge "history-1" 1)))
+   (MaintenanceQueued "history-1"))
