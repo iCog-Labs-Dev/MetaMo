@@ -317,7 +317,9 @@ No IRC transport or live provider was invoked.
 
 Implemented 14 October 2026 across the v1 adapter and matching Core changes in
 `src/dispatch.pl` and `channels/irc.py`. These Core sources must be deployed with
-the adapter; an older Core lacks the required guard registration API.
+the adapter; an older Core lacks the required guard registration API. The ticket
+ledger and guard registration have since moved to MetaMo's
+`host/ticket_dispatch.pl`; Core keeps only the loop hooks.
 
 Core IRC now owns a route snapshot containing its actual server, port, channel,
 monotonic connection-state generation and availability. Socket publication,
@@ -1137,15 +1139,15 @@ could raise `float_overflow` in PeTTa's text parser. Core now converts the UUID
 to a string before storing or returning the ticket, so serialization quotes it
 and parsing preserves the ledger key's type. Deterministic Core regressions
 cover exponent-like, numeric-leading and alphabetic-leading IDs, round-trip
-identity, replay/conflicting replay, and stale-ticket rejection. Use the updated
-Core `src/dispatch.pl` overlay; older copies retain the failure. The generic
+identity, replay/conflicting replay, and stale-ticket rejection. The ledger now
+lives in MetaMo's `host/ticket_dispatch.pl`; older Core copies retain the failure. The generic
 PeTTa parser is unchanged.
 
 
 Run from the workspace root:
 
 ```sh
-swipl -q -s repos/OmegaClaw-Core/Autotests/dispatch/dispatch_test.pl
+swipl -q -s MetaMo/applications/omegaclaw_v1/tests/ticket_dispatch_test.pl
 python3 MetaMo/scripts/run-omegaclaw.py MetaMo/applications/omegaclaw_v1/tests/dispatch_test.metta
 python3 MetaMo/scripts/run-omegaclaw.py MetaMo/applications/omegaclaw_v1/tests/host_dispatch_config_test.metta
 python3 MetaMo/applications/omegaclaw_v1/tests/host_dispatch_config_test.py
@@ -1193,7 +1195,7 @@ python3 MetaMo/scripts/run-tests.py --root MetaMo/applications/omegaclaw_v1 --pe
 python3 MetaMo/scripts/run-omegaclaw.py MetaMo/applications/omegaclaw_v1/tests/host_startup_test.metta
 python3 MetaMo/applications/omegaclaw_v1/tests/host_dispatch_config_test.py
 python3 MetaMo/scripts/import-resolution-test.py
-swipl -q -s repos/OmegaClaw-Core/Autotests/dispatch/dispatch_test.pl
+swipl -q -s MetaMo/applications/omegaclaw_v1/tests/ticket_dispatch_test.pl
 bash MetaMo/applications/omegaclaw_v1/tests/dispatch_boundary_test.sh
 python3 MetaMo/scripts/run-omegaclaw.py MetaMo/applications/omegaclaw_v1/run.metta --audit --report /tmp/omegaclaw-startup-imports.json
 ```

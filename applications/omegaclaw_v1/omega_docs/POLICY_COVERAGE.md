@@ -63,7 +63,7 @@ Source: [`bridge.metta`](../bridge.metta),
 [`host/operation_selection.metta`](../host/operation_selection.metta),
 [`host/host_operations.py`](../host/host_operations.py),
 [`host/dispatch.pl`](../host/dispatch.pl), and
-[Core dispatch](../../../../repos/OmegaClaw-Core/src/dispatch.pl).
+[ticketed dispatch](../host/ticket_dispatch.pl).
 
 ## Supported paths and applicable policy
 

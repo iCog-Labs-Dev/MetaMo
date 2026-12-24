@@ -105,7 +105,7 @@ Commands, from the application directory:
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 ../../scripts/run-tests.py --root . --petta-runner ../../../run.sh --jobs 2 --timeout 60
-swipl -q -s ../../../repos/OmegaClaw-Core/Autotests/dispatch/dispatch_test.pl
+swipl -q -s tests/ticket_dispatch_test.pl
 ```
 
 Logs: `/private/tmp/oc-cycle-regressions.log` and

@@ -67,7 +67,7 @@ The entry point requires the exact assertion count, the scenario completion
 marker, a valid import report, exit code zero, and no assertion/interpreter error.
 It writes a failure report and exits nonzero on interruption. It never retries a
 failed scenario automatically. The ticket UUID `float_overflow` described in
-historical results below is fixed by the updated Core `src/dispatch.pl` overlay:
+historical results below is fixed in the ticket ledger, now MetaMo's `host/ticket_dispatch.pl`:
 ticket IDs are strings before serialization and ledger insertion. See
 [DISPATCH.md](DISPATCH.md#checks-and-current-limits). Older Core overlays still
 have the failure; the harness itself does not retry or suppress it.

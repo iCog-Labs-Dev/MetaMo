@@ -71,7 +71,7 @@ it does not establish full behavioral compatibility.
 | Context handling inside the loop | `src/context_provider.metta` | Map integration phases onto the provider events below. |
 | Old LLM helper/provider imports | `src/providers.metta`, `src/providers.py`, provider plugins | Adapt provider calls at the host boundary; keep structured results and resource accounting. |
 | Old direct channel imports | Channel plugins in `config/plugins.yaml` | Keep target channel ownership; adapt observed send results without starting duplicate connections. |
-| Old dispatch bridge and loop hooks | No `src/dispatch.metta` or `src/dispatch.pl` | See section 3; the hooks have no target equivalent. |
+| Old dispatch bridge and loop hooks | No `src/dispatch.metta` | See section 3; the loop hooks have no target equivalent. The ticket ledger now ships with MetaMo (`host/ticket_dispatch.pl`). |
 | Core file skills behind the host gate | Omega `src/skills.metta` `read-file`, `write-file`, `write-file-b64`, `append-file`, limited by `get-io-policy` | See "File skills" below. |
 
 The context plugin is disabled by default. Standalone startup enables it with
@@ -180,7 +180,7 @@ Omega to satisfy imports, and avoid two maintained copies of the same logic.
 | Frame storage, focus, admission and related-frame composition | Omega context plugin | Target plugin; source `contexts/` defines the bounded interface to preserve |
 | Task ingress, commitments, preparation, continuation and completion | Host integration on Omega APIs | `host/host_ingress.*`, `host/commitments.*`, `host/host_requirements.py`, `host/host_preparation.*`, `host/host_continuation.*`, `host/host_completion.metta`, `task_lifecycle.metta` |
 | Candidate eligibility and motivational selection | MetaMo application boundary | `candidate_selection.metta`, `scheduling.metta`, `omegaclaw_decision.metta`, `host/operation_selection.metta` |
-| Concrete commands, permissions, execution and callbacks | Omega loop plus the ported dispatch boundary | `host/dispatch.metta`, `host/dispatch.pl`, `host/host_dispatch_config.py`, `host/host_provisioning.*`, `host/host_routes.py`, `budget_accounting.metta` |
+| Concrete commands, permissions, execution and callbacks | Omega loop plus the ported dispatch boundary | `host/dispatch.metta`, `host/dispatch.pl`, `host/ticket_dispatch.*`, `host/host_dispatch_config.py`, `host/host_provisioning.*`, `host/host_routes.py`, `budget_accounting.metta` |
 | Sandboxed file reads and writes | Host integration | `host/host_files.py`, root bindings in `host/host_dispatch_config.py` |
 | Relation verification and evidence | Host integration on the plugin relation backend | `contexts/relation_evidence.metta`, `host/host_relation_verification.metta`, `host/host_relations.pl` |
 | Proposal intake, attribution, assessment and adapter feedback | Optional reasoner integration | `reasoners/` |

@@ -12,7 +12,7 @@ bytes, or elapsed time, and its session accounts do not provide restart recovery
 reserves complete global/frame costs and settles actual usage with session replay
 protection. It commits balances and the reservation/settlement record in one state
 update under a serialized-caller contract. The production `host/dispatch.metta`
-imports the component; the trusted adapter acquires Core's dispatch mutex around
+imports the component; the trusted adapter acquires the ticket dispatch mutex around
 provisioning, capture and revalidation. The component itself does not acquire
 that mutex or authorize execution. The sections below explain the accounting
 rules and what still requires host reconciliation.

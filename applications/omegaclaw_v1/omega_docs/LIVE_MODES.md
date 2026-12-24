@@ -55,7 +55,7 @@ cycle. No extra frames or sessions are created to force recovery.
 | 9 | **Engaged → Sleep** | Host-adjudicated completion followed by Core's actual STM frame completion leaves no active/current frame. |
 | 10 | Sleep retained | No signals or selected command; completed work does not reappear. |
 
-Completion checks the retained successful read against Core's dispatch ledger,
+Completion checks the retained successful read against the ticket dispatch ledger,
 expected file content, current session and frame, and open commitment. Only then
 does it record the host completion outcome and apply the terminal commitment
 event. `cfv2-complete-current-frame-to-stm` performs actual frame completion;
@@ -117,7 +117,7 @@ before the next explicit recovery confirmation.
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 ../../scripts/run-tests.py --root . --petta-runner ../../../run.sh --jobs 2 --timeout 60
-swipl -q -s ../../../repos/OmegaClaw-Core/Autotests/dispatch/dispatch_test.pl
+swipl -q -s tests/ticket_dispatch_test.pl
 ```
 
 Regression logs: `/private/tmp/oc-modes-regressions-final.log` and
