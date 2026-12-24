@@ -1,6 +1,6 @@
 :- ensure_loaded('../host/commitments.pl').
 :- ensure_loaded('fixtures/commitments.pl').
-:- ensure_loaded('../../../../repos/OmegaClaw-Core/src/dispatch.pl').
+:- ensure_loaded('../host/ticket_dispatch.pl').
 commitment_dispatch_snapshot(S) :- commitmentSnapshot(S).
 commitment_dispatch_resolve(_,_,operation).
 commitment_dispatch_gate(_,_,_,['GateDecision','Admitted','Feasible']).

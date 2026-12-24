@@ -1,6 +1,8 @@
-;; Core owns final checks and invocation; this adapter supplies the existing
-;; concrete MeTTa feasibility gate. Host bindings/policies default to absent.
+;; The ticket ledger (host/ticket_dispatch.pl) owns final checks and invocation;
+;; this adapter supplies the concrete MeTTa feasibility gate and installs the host
+;; loop's dispatch callbacks. Host bindings/policies default to absent.
 !(import! &self (library OmegaClaw-Core src/dispatch))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/ticket_dispatch))
 !(import! &self (library MetaMo applications/omegaclaw_v1/budget_accounting))
 
 !(import_prolog_functions_from_file

@@ -1,8 +1,4 @@
-:- prolog_load_context(directory, Dir),
-   (getenv('OMEGACLAW_CORE_TEST_ROOT', Core)
-    -> directory_file_path(Core, 'src/dispatch.pl', Source)
-    ; directory_file_path(Dir, '../../../../repos/OmegaClaw-Core/src/dispatch.pl', Source)),
-   ensure_loaded(Source).
+:- ensure_loaded('../host/ticket_dispatch.pl').
 :- use_module(library(plunit)).
 :- dynamic guard_held/0, guard_releases/1, guard_effects/1.
 :- dynamic guard_reserved/1, guard_spent/1.

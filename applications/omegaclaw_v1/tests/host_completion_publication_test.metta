@@ -1,6 +1,7 @@
 ;; Real F2.5 predicate and commitment APIs; no model/provider or channel invoked.
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
 !(import! &self (library OmegaClaw-Core src/dispatch))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/ticket_dispatch))
 !(import! &self fixtures/completion_evidence.metta)
 !(import_prolog_functions_from_file
     (library MetaMo applications/omegaclaw_v1/tests/fixtures/commitments.pl)
