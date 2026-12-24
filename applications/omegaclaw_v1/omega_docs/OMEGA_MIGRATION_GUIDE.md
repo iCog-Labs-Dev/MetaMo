@@ -251,8 +251,10 @@ Then:
 
 - Add one thin integration plugin entry point using `loadOmegaPlugin`; initialize
   only after the context plugin has enabled frames.
-- `scripts/petta-imports.pl` hard-codes `repos/OmegaClaw-Core`. Make the host root
-  configurable and keep one audited resolver for tests and normal startup.
+- The resolver's host root is configurable: `scripts/run-omegaclaw.py --host-root`
+  or `OMEGACLAW_HOST_ROOT` selects the checkout behind both `OmegaClaw-Core` and
+  `Omega` (default `repos/OmegaClaw-Core`). Point it at the Omega checkout and keep
+  one audited resolver for tests and normal startup.
 - Confirm function and state visibility across `&plugin-context` in the running
   compiler rather than assuming spaces isolate compiled definitions.
 - Reject module-name collisions and never load both old and new

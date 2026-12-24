@@ -140,6 +140,12 @@ their source file. Native `run.sh` does not provide the same one-time loading
 guarantees. Do not substitute the unqualified `petta` wrapper, which may select
 a different compiler checkout.
 
+The host checkout behind the `OmegaClaw-Core` and `Omega` import packages is
+`repos/OmegaClaw-Core` by default. `--host-root PATH` or `OMEGACLAW_HOST_ROOT`
+selects another, such as an Omega checkout; the launcher refuses a root without
+`src/loop.metta`. Both package names always resolve to the same root, so MetaMo's
+imports and Omega's own imports load one copy of each host file.
+
 ## Runtime and dependency limits
 
 The refreshed checks used SWI-Prolog `9.2.9` on `x86_64-darwin`, shell Python
