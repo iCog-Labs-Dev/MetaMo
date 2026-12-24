@@ -17,6 +17,7 @@
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/dispatch))
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/host_dispatch_config.py))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_provisioning.py))
 !(import! &self fixtures/host_config_fixture.py)
 !(import! &self fixtures/prepared_response_fixture.py)
 !(bind! &prevmsg (new-state ""))

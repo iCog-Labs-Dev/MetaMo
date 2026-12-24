@@ -26,6 +26,7 @@
 !(test (get-state &hook-probe-count) 1)
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/dispatch))
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/host_dispatch_config.py))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_provisioning.py))
 !(import! &self fixtures/host_config_fixture.py)
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/tests/fixtures/commitments.pl)

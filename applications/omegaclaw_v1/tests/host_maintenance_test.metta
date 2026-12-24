@@ -2,6 +2,7 @@
 ;; Provider/relation services and durable memory are offline doubles. Rent accounting
 ;; and native file reads are real; the Rumination worker only counts processed items.
 !(import! &self fixtures/boundary_loop)
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_provisioning.py))
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/tests/fixtures/host_maintenance.pl)
    (maintenanceFixtureQueue maintenanceFixtureTotal maintenanceFixtureRemaining maintenanceFixtureRevoke maintenanceFixtureDependency
