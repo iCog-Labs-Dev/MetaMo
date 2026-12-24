@@ -1,20 +1,9 @@
 ;; Real bridge selection through concrete policy to real Core frame inspection.
 ;; Only external provider/memory services are doubled. No scoring replacement.
-!(import! &self fixtures/offline_services/offline_guard.py)
-!(py-call (offline_guard.install))
-!(import! &self fixtures/offline_services/frame_relation.py)
-!(import! &self fixtures/offline_services/lib_llm_ext.py)
-(= (provider) "Offline")
-(= (embeddingprovider) "Offline")
-(= (maxOutputToken) 256)
-(= (wakeupInterval) 1)
+!(import! &self fixtures/offline_runtime)
 (= (getFrameSkillsCompact) (send query))
-(= (query $key) "")
-(= (remember $payload) True)
-!(import! &self (library OmegaClaw-Core src/helper.py))
-!(import! &self (library OmegaClaw-Core src/utils))
-!(import! &self (library OmegaClaw-Core src/context))
-!(import! &self (library OmegaClaw-Core src/skills))
+!(import! &self fixtures/offline_memory)
+!(import! &self fixtures/host_set)
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
 !(import! &self (library OmegaClaw-Core src/dispatch))
 ;; Standalone Core still delegates through its original dispatcher.

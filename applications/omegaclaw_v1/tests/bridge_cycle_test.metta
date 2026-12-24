@@ -1,17 +1,11 @@
 ;; Full motivationContextBlock with real Core ingestion and projection.
 ;; Only external providers and long-term memory are doubled; no channel or
 ;; command execution is involved. Use a fresh common-launcher process.
-!(import! &self fixtures/offline_services/offline_guard.py)
-!(py-call (offline_guard.install))
-!(import! &self fixtures/offline_services/frame_relation.py)
-!(import! &self fixtures/offline_services/lib_llm_ext.py)
-(= (provider) "Offline")
-(= (embeddingprovider) "Offline")
-(= (maxOutputToken) 256)
-(= (wakeupInterval) 1)
+!(import! &self fixtures/offline_runtime)
 (= (getFrameSkillsCompact) (send query))
 
 ;; Exercise the real persistence orchestration against empty external memory.
+;; Recording memory doubles instead of fixtures/offline_memory; never load both.
 !(bind! &bridge-memory-queries (new-state 0))
 !(bind! &bridge-memory-payload (new-state ""))
 (= (query $key)
@@ -20,9 +14,7 @@
 (= (remember $payload)
    (let $_ (change-state! &bridge-memory-payload $payload) True))
 
-!(import! &self (library OmegaClaw-Core src/helper.py))
-!(import! &self (library OmegaClaw-Core src/utils))
-!(import! &self (library OmegaClaw-Core src/context))
+!(import! &self fixtures/host_set)
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
 !(bind! &prevmsg (new-state ""))
 !(bind! &lastresults (new-state ""))

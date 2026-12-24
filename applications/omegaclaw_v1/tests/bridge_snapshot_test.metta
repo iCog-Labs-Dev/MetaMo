@@ -1,20 +1,10 @@
 ;; Real host bookkeeping and a real captured bundle. Host/cache mutations after
 ;; capture are deliberately adversarial; this tests snapshot consistency, not
 ;; concurrent dispatch authorization. No motivational function is replaced.
-!(import! &self fixtures/offline_services/offline_guard.py)
-!(py-call (offline_guard.install))
-!(import! &self fixtures/offline_services/frame_relation.py)
-!(import! &self fixtures/offline_services/lib_llm_ext.py)
-(= (provider) "Offline")
-(= (embeddingprovider) "Offline")
-(= (maxOutputToken) 256)
-(= (wakeupInterval) 1)
+!(import! &self fixtures/offline_runtime)
 (= (getFrameSkillsCompact) (send query))
-(= (query $key) "")
-(= (remember $payload) True)
-!(import! &self (library OmegaClaw-Core src/helper.py))
-!(import! &self (library OmegaClaw-Core src/utils))
-!(import! &self (library OmegaClaw-Core src/context))
+!(import! &self fixtures/offline_memory)
+!(import! &self fixtures/host_set)
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
 !(import_prolog_functions_from_file
    (library MetaMo applications/omegaclaw_v1/tests/fixtures/commitments.pl)

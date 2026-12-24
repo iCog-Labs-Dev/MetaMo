@@ -1,20 +1,10 @@
 ;; A real admitted Core task awaiting its first execution. The registry,
 ;; generator, gates, scheduling, appraisal and numeric scorer are unchanged.
 ;; Only external provider/memory boundaries are doubled.
-!(import! &self fixtures/offline_services/offline_guard.py)
-!(py-call (offline_guard.install))
-!(import! &self fixtures/offline_services/frame_relation.py)
-!(import! &self fixtures/offline_services/lib_llm_ext.py)
-(= (provider) "Offline")
-(= (embeddingprovider) "Offline")
-(= (maxOutputToken) 256)
-(= (wakeupInterval) 1)
+!(import! &self fixtures/offline_runtime)
 (= (getFrameSkillsCompact) (send query))
-(= (query $key) "")
-(= (remember $payload) True)
-!(import! &self (library OmegaClaw-Core src/helper.py))
-!(import! &self (library OmegaClaw-Core src/utils))
-!(import! &self (library OmegaClaw-Core src/context))
+!(import! &self fixtures/offline_memory)
+!(import! &self fixtures/host_set)
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
 !(bind! &prevmsg (new-state ""))
 !(bind! &lastresults (new-state ""))
