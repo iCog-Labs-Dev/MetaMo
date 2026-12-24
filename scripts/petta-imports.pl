@@ -116,5 +116,13 @@ mm_main :-
     ( Mode == audit -> true
     ; mm_load_once('&self', Path) ).
 
-:- initialization((catch((mm_main -> halt(0) ; halt(1)), Error,
-                         (print_message(error, Error), halt(1)))), main).
+% Halt outside catch/3: SWI-Prolog 10 implements halt/1 by throwing
+% unwind(halt(Status)), which a catch-all would turn into exit status 1.
+% Example: a successful load exits 0; a failure or an error exits 1.
+mm_run :-
+    (   catch(mm_main, Error, (print_message(error, Error), fail))
+    ->  halt(0)
+    ;   halt(1)
+    ).
+
+:- initialization(mm_run, main).
