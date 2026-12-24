@@ -91,10 +91,13 @@ revision that was asked; any other reply is held. A model answer is never
 evidence.
 
 Recorded evidence is used in two places. MetaMo's bundle shows each relation's
-evidence status, so a verified relation stops gating the cycle. Core's frame
+evidence status, so a verified relation stops gating the cycle. The host's frame
 composition (`cfv2-get-relation`) leaves out relations that verification
 refuted, whatever confidence the model gave them; the confidence is only a
-prior.
+prior. The evidence store and that filter live in MetaMo's
+`contexts/relation_evidence.metta`, which registers the filter and a frame-init
+reset through two generic host hooks (`&cfv2-relation-filter`, `&cfv2-init-hook`).
+The host keeps only its relation store and `cfv2-relations-of`.
 
 The host supplies actual arguments, while the supported-handler catalog derives
 the default candidate, target, permissions, egress, and costs. An optional

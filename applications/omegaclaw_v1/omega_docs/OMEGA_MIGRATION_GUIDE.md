@@ -182,7 +182,7 @@ Omega to satisfy imports, and avoid two maintained copies of the same logic.
 | Candidate eligibility and motivational selection | MetaMo application boundary | `candidate_selection.metta`, `scheduling.metta`, `omegaclaw_decision.metta`, `host/operation_selection.metta` |
 | Concrete commands, permissions, execution and callbacks | Omega loop plus the ported dispatch boundary | `host/dispatch.metta`, `host/dispatch.pl`, `host/host_dispatch_config.py`, `host/host_provisioning.*`, `host/host_routes.py`, `budget_accounting.metta` |
 | Sandboxed file reads and writes | Host integration | `host/host_files.py`, root bindings in `host/host_dispatch_config.py` |
-| Relation verification and evidence | Host integration on the plugin relation backend | `host/host_relation_verification.metta`, `host/host_relations.pl` |
+| Relation verification and evidence | Host integration on the plugin relation backend | `contexts/relation_evidence.metta`, `host/host_relation_verification.metta`, `host/host_relations.pl` |
 | Proposal intake, attribution, assessment and adapter feedback | Optional reasoner integration | `reasoners/` |
 | Trace records and printing | Existing diagnostics | `trace.metta`, `trace_support.py`, reasoner trace readers |
 | Maintenance effects | Host workers | `host/host_maintenance.*`, `host/host_episodes.pl` |
@@ -270,11 +270,13 @@ reports the missing capability.
 
 - Map the target current/root frame and relations to the bounded bundle,
   preserving identities, status, ownership, policies and resource fields.
-- The target frame plugin lacks the source's relation-evidence functions
-  (`cfv2-relations-of`, `cfv2-get-relations-with-evidence`,
-  `cfv2-record-relation-evidence` and their helpers). Without them the bundle
-  and policy output are empty. Load them from a MetaMo-owned module after the
-  plugin. `cfv2_compose_frame_relations` in the plugin's `frame_relation.py`
+- The relation-evidence functions (`cfv2-get-relations-with-evidence`,
+  `cfv2-record-relation-evidence` and their helpers) now live in MetaMo's
+  `contexts/relation_evidence.metta`. The target frame plugin must provide the
+  raw accessor `cfv2-relations-of`; without it the bundle and policy output are
+  empty. It should also read the two hooks `&cfv2-relation-filter` and
+  `&cfv2-init-hook`; without them composition keeps refuted relations and frame
+  initialization leaves old evidence in place. `cfv2_compose_frame_relations` in the plugin's `frame_relation.py`
   takes an extra `current_frames_repr` argument; test doubles must accept it.
 - In the `Input` event, admit new input once and open or refresh its commitment.
 - Apply observed outcomes, prepare host work, then publish one snapshot for mode
