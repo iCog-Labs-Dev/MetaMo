@@ -1,7 +1,6 @@
 ;; Relation verification: MetaMo's evidence store over the host's relations, and the host-only writer.
 !(import! &self (library lib_import))
-!(import! &self (library OmegaClaw-Core src/helper.py))
-!(import! &self (library OmegaClaw-Core src/context))
+!(import! &self fixtures/host_set)
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
 
 !(cfv2-init-context-frames)

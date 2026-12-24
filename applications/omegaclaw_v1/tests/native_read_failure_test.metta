@@ -1,7 +1,5 @@
 ;; Real native reader: successful empty content is distinct from unavailable input.
-!(import! &self (library OmegaClaw-Core src/helper.py))
-!(import! &self (library OmegaClaw-Core src/utils))
-!(import! &self (library OmegaClaw-Core src/skills))
+!(import! &self fixtures/host_set)
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
 !(import! &self fixtures/host_config_fixture.py)
 !(py-call (host_config_fixture.setup))

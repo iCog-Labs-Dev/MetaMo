@@ -1,9 +1,6 @@
 ;; Provision the real session adapter and invoke existing local Core handlers.
 ;; Only the real local stdout channel is loaded; no external messages/services.
-!(import! &self (library OmegaClaw-Core src/helper.py))
-!(import! &self (library OmegaClaw-Core src/utils))
-!(import! &self (library OmegaClaw-Core src/context))
-!(import! &self (library OmegaClaw-Core src/skills))
+!(import! &self fixtures/host_set)
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/dispatch))
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/host_dispatch_config.py))

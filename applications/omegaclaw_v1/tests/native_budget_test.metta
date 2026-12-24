@@ -1,9 +1,7 @@
 ;; Production order: ContextFrames compiles before the loop's config getters.
 ;; Serialize before comparison so the test cannot repair stored expressions by
 ;; evaluating them as part of equality. No provider or memory service is started.
-!(import! &self (library OmegaClaw-Core src/utils))
-!(import! &self (library OmegaClaw-Core src/helper.py))
-!(import! &self (library OmegaClaw-Core src/context))
+!(import! &self fixtures/host_set)
 !(import! &self (library OmegaClaw-Core src/loop))
 !(initLoop)
 !(test (repr (cfv2-default-budget))

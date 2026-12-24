@@ -1,8 +1,7 @@
 ;; Exact-output regression tests for relation projection and input normalization.
 ;; Uses the real Core reason compactor; no channel or external service is started.
 !(import! &self (library lib_import))
-!(import! &self (library OmegaClaw-Core src/helper.py))
-!(import! &self (library OmegaClaw-Core src/context))
+!(import! &self (library MetaMo applications/omegaclaw_v1/tests/fixtures/host_set))
 !(import! &self (library MetaMo applications/omegaclaw_v1/contexts/context_relations))
 
 ;; Collapse keeps all results: each accepted input must produce exactly one
