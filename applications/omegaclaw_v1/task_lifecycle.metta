@@ -1,3 +1,5 @@
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_helpers.py))
+
 ;; User-task state, execution continuation, and idle-autonomy phases.
 
 !(bind! &task-commitment-id (new-state ()))
@@ -111,7 +113,7 @@
           ;; the empty MeTTa string through Python into a nonempty digest.
           (if (or (== (get-state &lastresults) "") (== (get-state &lastresults) ()))
               True
-              (let $merged (py-call (helper.merge_observed_execution_commands
+              (let $merged (py-call (host_helpers.merge_observed_execution_commands
                                  (get-state &task-execution-observed)
                                  (get-state &lastresults)))
                  (change-state! &task-execution-observed $merged)))))
@@ -123,7 +125,7 @@
    (let $observed (frameRuntimeText (frameRuntimeExecutionObserved $bundle))
       (if (or (!= (frameRuntimeOperationFeedback $bundle) LegacyFeedback) (== $observed ""))
           False
-          (== (py-call (helper.task_needs_more_execution
+          (== (py-call (host_helpers.task_needs_more_execution
              (frameRuntimeText (frameRuntimeActiveTask $bundle)) $observed)) 1))))
 
 (= (continuationReadyForBundle $bundle)

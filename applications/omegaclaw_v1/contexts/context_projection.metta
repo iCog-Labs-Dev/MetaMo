@@ -1,3 +1,5 @@
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_helpers.py))
+
 ;; Bounded ContextFrames -> MetaMo projection.
 ;;
 ;; This is the only module that reads raw ContextFrames and OmegaClaw runtime
@@ -122,7 +124,7 @@
             (task-continuation (get-state &task-continuation-view))
             (new-message (get-state &new-msg-flag))
             (result-status-question
-               (== (py-call (helper.is_result_status_question (get-state &prevmsg))) 1))
+               (== (py-call (host_helpers.is_result_status_question (get-state &prevmsg))) 1))
             (message-present (not (== (get-state &prevmsg) "")))
             (message-summary
                (frameStateRuntimeSummary (get-state &prevmsg) 1200))

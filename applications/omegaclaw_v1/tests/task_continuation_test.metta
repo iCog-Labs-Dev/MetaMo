@@ -206,10 +206,10 @@
 !(change-state! &new-msg-flag False)
 !(clearSignals)
 ;; Direct legacy interface uses explicit host progress, never guessed prose.
-!(test (py-call (helper.task_needs_more_execution
+!(test (py-call (host_helpers.task_needs_more_execution
    "{\"task_id\":\"task\",\"steps\":[\"one\",\"two\"]}"
    "{\"task_id\":\"task\",\"completed_steps\":[\"one\"],\"status\":\"Ready\"}")) 1)
-!(test (py-call (helper.task_needs_more_execution "Read both files" "done")) 0)
+!(test (py-call (host_helpers.task_needs_more_execution "Read both files" "done")) 0)
 
 ;; Fresh scenario setup is an explicit session reset, not automatic retry.
 (= (continuationTestReset)

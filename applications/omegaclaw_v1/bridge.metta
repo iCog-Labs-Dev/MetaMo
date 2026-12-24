@@ -1,3 +1,5 @@
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/host_helpers.py))
+
 ;; Optional runtime calls are active only for an explicit startup selection.
 ;; Example: no reasoner argument or reasoner=disabled performs no adapter call.
 (= (optionalHostReasoner $stage $payload)
@@ -197,7 +199,7 @@
       ($nextAutonomyPhase (get-state &autonomy-phase))
       ($autonomyActionCount (get-state &autonomy-action-count))
       ($taskExecutionObserved (frameRuntimeExecutionObserved $bundle))
-      ($runtimeContext (py-call (helper.runtime_context)))
+      ($runtimeContext (py-call (host_helpers.runtime_context)))
    )
    (eval (string-safe
       (eval (py-str (

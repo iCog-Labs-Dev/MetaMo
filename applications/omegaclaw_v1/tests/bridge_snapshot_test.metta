@@ -103,7 +103,7 @@
 !(bind! &observed-snapshot (new-state (prepareTaskStateForMetaMo)))
 !(test (frameRuntimeExecutionObserved (get-state &observed-snapshot))
    (cfv2-compact-limited
-      (py-call (helper.merge_observed_execution_commands "earlier result" "later execution result")) 1200))
+      (py-call (host_helpers.merge_observed_execution_commands "earlier result" "later execution result")) 1200))
 !(test (frameRuntimeTaskOpen (get-state &observed-snapshot)) True)
 !(commitmentFixtureOutcome "snapshot-outcome" "snapshot-task" 0 Completed)
 !(commitmentFixtureApply (quote (CommitmentEvent "snapshot-completed" "snapshot-task" 0

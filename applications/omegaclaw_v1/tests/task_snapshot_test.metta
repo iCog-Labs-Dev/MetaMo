@@ -16,7 +16,7 @@
 !(test (frameRuntimeTaskOpen (get-state &completed-snapshot)) True)
 !(test (frameRuntimeActiveTask (get-state &completed-snapshot)) (cfv2-compact-limited "answer-user" 500))
 !(test (frameRuntimeExecutionObserved (get-state &completed-snapshot))
-   (cfv2-compact-limited (py-call (helper.merge_observed_execution_commands "" "response delivered")) 1200))
+   (cfv2-compact-limited (py-call (host_helpers.merge_observed_execution_commands "" "response delivered")) 1200))
 !(test (idleAutonomyActiveForBundle (get-state &completed-snapshot)) False)
 !(test (activeFrameBundle) (get-state &completed-snapshot))
 
@@ -40,7 +40,7 @@
 !(bind! &continued-snapshot (new-state (prepareTaskStateForMetaMo)))
 !(test (frameRuntimeTaskOpen (get-state &continued-snapshot)) True)
 !(test (frameRuntimeExecutionObserved (get-state &continued-snapshot))
-       (cfv2-compact-limited (py-call (helper.merge_observed_execution_commands "first execution" "second execution")) 1200))
+       (cfv2-compact-limited (py-call (host_helpers.merge_observed_execution_commands "first execution" "second execution")) 1200))
 ;; A new publication may have a fresh reference even when its factual payload agrees.
 !(test (signalBundleBase (prepareTaskStateForMetaMo))
    (signalBundleBase (get-state &continued-snapshot)))
