@@ -8,6 +8,22 @@ required changes were local working-tree files.
 The latest compatibility notes come first. Dated sections preserve the setup and
 test evidence from earlier runs; they are not a clean-install lock file.
 
+**MetaMo-owned pieces moved out of Core, 24 December 2026:** the ticketed
+dispatch ledger, host helpers, classifiers and snapshot parser, relation
+evidence and the local channel now live in MetaMo (`host/ticket_dispatch.*`,
+`host/host_helpers.py`, `host/provider_classifiers.py`,
+`host/persistence_helpers.py`, `contexts/relation_evidence.metta`,
+`host/local_channel.py`). Use Core `feat/metamo-host-overlays` at `ee0a732` with
+MetaMo at `9374bf2` or later. Moves were committed in pairs, so a Core revision
+works with the MetaMo revision committed beside it; do not use Core `1ada000` on
+its own (`2025606` restores once-only standalone dispatch). What remains in
+Core's overlay is generic: loop hooks with plain-Core dispatch defaults, the
+`&cfv2-relation-filter` and `&cfv2-init-hook` hooks, the relation accessors, IRC
+observable sends, provider configuration, the Janus embedding fix, and small
+fixes. Still to replace with proper extension points: the hard-coded `local`
+branches in `src/channels.metta`, and the autonomous frame-creation restriction
+in `src/context.metta`, which needs a host policy hook.
+
 **Core overlays committed, 13 December 2026:** the OmegaClaw-Core changes v1
 requires are committed on Core branch `feat/metamo-host-overlays` (head
 `a522fda`), on top of `8cabe49`:
