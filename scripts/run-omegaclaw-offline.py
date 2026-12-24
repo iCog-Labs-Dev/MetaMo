@@ -53,13 +53,16 @@ def verdict(name, expected, returncode, stdout, stderr, timed_out):
             'expected_assertions': expected, 'reasons': reasons}
 
 
-def run_scenario(name, workspace, artifacts, timeout, launcher=LAUNCHER):
+# Runs one scenario through the launcher; host, when given, is an absolute host root.
+# Example: run_scenario('scoring', workspace, artifacts, 300, host=Path('/w/Omega'))
+def run_scenario(name, workspace, artifacts, timeout, launcher=LAUNCHER, host=None):
     filename, expected = SCENARIOS[name]
     stdout_path = artifacts / f'{name}.stdout.log'
     stderr_path = artifacts / f'{name}.stderr.log'
     imports_path = artifacts / f'{name}.imports.json'
     command = [sys.executable, str(launcher), str(TESTS / filename),
-               '--workspace', str(workspace), '--report', str(imports_path)]
+               '--workspace', str(workspace), '--report', str(imports_path),
+               *(('--host-root', str(host)) if host else ())]
     started = time.monotonic()
     timed_out = False
     with stdout_path.open('w', encoding='utf-8') as stdout, stderr_path.open('w', encoding='utf-8') as stderr:
@@ -123,6 +126,8 @@ def main(argv=None):
     if not 0 < args.timeout < float('inf'):
         parser.error('--timeout must be finite and positive')
     workspace = args.workspace.expanduser().resolve()
+    # Resolve here: scenarios run from REPO, where a relative value would mean another path.
+    host = Path(os.environ.get('OMEGACLAW_HOST_ROOT') or workspace / 'repos/OmegaClaw-Core').expanduser().resolve()
     if args.output:
         args.output = args.output.expanduser().resolve()
         args.output.mkdir(parents=True, exist_ok=True)
@@ -134,16 +139,16 @@ def main(argv=None):
     sources.extend(TESTS / SCENARIOS[name][0] for name in names)
     summary = {
         'started_utc': datetime.now(timezone.utc).isoformat(),
-        'workspace': str(workspace), 'python': sys.version,
+        'workspace': str(workspace), 'host_root': str(host), 'python': sys.version,
         'revisions': {'metamo': revision(REPO), 'petta': revision(workspace),
-                      'core': revision(workspace / 'repos/OmegaClaw-Core')},
+                      'core': revision(host)},
         'source_sha256': {str(path): source_hash(path) for path in sources},
         'results': [], 'passed': False,
     }
     report = artifacts / 'summary.json'
     print(f'Artifacts: {artifacts}', flush=True)
     for name in names:
-        result = run_scenario(name, workspace, artifacts, args.timeout)
+        result = run_scenario(name, workspace, artifacts, args.timeout, host=host)
         summary['results'].append(result)
         report.write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
         status = 'PASS' if result['passed'] else 'FAIL'

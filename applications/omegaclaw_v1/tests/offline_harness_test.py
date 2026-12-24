@@ -18,7 +18,7 @@ PASS = 'is 1, should 1. ✅\n'
 
 class OfflineHarnessTests(unittest.TestCase):
     def test_default_runs_all_scenarios_and_retains_failure(self):
-        def scenario(name, *args):
+        def scenario(name, *args, **kwargs):
             return {'scenario': name, 'passed': name != 'callbacks',
                     'assertions': 0, 'expected_assertions': 1,
                     'reasons': ['missing callback coverage'] if name == 'callbacks' else []}
@@ -28,6 +28,7 @@ class OfflineHarnessTests(unittest.TestCase):
                 self.assertEqual(harness.main(['--output', temp]), 1)
             self.assertEqual([call.args[0] for call in run.call_args_list],
                              ['scoring', 'modes', 'callbacks', 'invalidation'])
+            self.assertTrue(all(call.kwargs['host'].is_absolute() for call in run.call_args_list))
             report = json.loads(next(Path(temp).glob('*/summary.json')).read_text())
             self.assertFalse(report['passed'])
             self.assertEqual(len(report['results']), 4)
