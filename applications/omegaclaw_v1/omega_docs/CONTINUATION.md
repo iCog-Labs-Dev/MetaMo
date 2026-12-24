@@ -465,9 +465,9 @@ bindings, stale tickets, an uncertain-send callback fixture, and the same questi
 through the real IRC handler with a socket double. No live provider/IRC calls run.
 Correction correlation and resume remain correlating a correction onward.
 
-## Core helper interfaces
+## Host helper interfaces
 
-The compatible Core `src/helper.py` supplies two pure helpers returning integer
+MetaMo's `host/host_helpers.py` supplies two pure helpers returning integer
 `0` or `1`, which v1 explicitly converts to MeTTa booleans. This avoids Janus's
 opaque Python-boolean representation.
 
@@ -497,11 +497,11 @@ The concrete v1 path uses the typed host plan instead of text inference.
 From the workspace root:
 
 ```sh
-python3 repos/OmegaClaw-Core/Autotests/test_helper_lifecycle.py
+python3 MetaMo/applications/omegaclaw_v1/tests/host_helpers_test.py
 python3 MetaMo/scripts/run-omegaclaw.py MetaMo/applications/omegaclaw_v1/tests/task_continuation_test.metta
 ```
 
-Five Python tests cover both helpers. The 70-assertion MeTTa regression uses real
+Seven Python tests cover both helpers, observation merging and runtime context. The 70-assertion MeTTa regression uses real
 Core ingestion, commitment APIs, ordinary production read-file configuration,
 appraisal, selection, policy and dispatch. Two distinct files are read in order
 without a fresh message between steps. Duplicate/stale outcomes, command replay,

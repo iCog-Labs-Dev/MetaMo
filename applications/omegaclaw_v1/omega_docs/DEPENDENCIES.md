@@ -325,6 +325,9 @@ above lacks these APIs. Preserve this overlay together with the MetaMo
 projection/accessor changes. Historical reconstruction hashes above do not include
 this slice. See [CONTINUATION.md](CONTINUATION.md) for setup and verification.
 The current local 43-file suite passes; live deployment remains unverified.
+Superseded: both helpers, with copies of `runtime_context` and
+`merge_observed_execution_commands`, now live in MetaMo's `host/host_helpers.py`
+and are tested by `tests/host_helpers_test.py`; Core no longer carries them.
 
 ## Provider helper overlay — 24 September 2026
 
