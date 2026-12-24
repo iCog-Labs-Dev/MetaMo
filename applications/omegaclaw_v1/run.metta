@@ -9,7 +9,7 @@
 !(import! &self (library OmegaClaw-Core src/agentverse.py))
 
 
-!(import! &self (library OmegaClaw-Core channels/local_channel.py))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/local_channel.py))
 !(import! &self (library OmegaClaw-Core channels/irc.py))
 !(import! &self (library OmegaClaw-Core channels/mattermost.py))
 !(import! &self (library OmegaClaw-Core channels/tg_channel.py))

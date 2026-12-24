@@ -37,7 +37,7 @@
 !(bind! &loops (new-state 1))
 !(bind! &nextWakeAt (new-state 0))
 (= (commchannel) local)
-!(import! &self (library OmegaClaw-Core channels/local_channel.py))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/local_channel.py))
 !(import! &self (library OmegaClaw-Core src/channels))
 !(initContextFrame)
 !(initOmegaClawMotivation)

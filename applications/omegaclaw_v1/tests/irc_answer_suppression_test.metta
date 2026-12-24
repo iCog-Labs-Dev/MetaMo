@@ -27,7 +27,7 @@
 !(bind! &nextWakeAt (new-state 0))
 !(bind! &send-test-channel (new-state local))
 (= (commchannel) (get-state &send-test-channel))
-!(import! &self (library OmegaClaw-Core channels/local_channel.py))
+!(import! &self (library MetaMo applications/omegaclaw_v1/host/local_channel.py))
 !(import! &self (library OmegaClaw-Core src/channels))
 !(initContextFrame)
 !(initOmegaClawMotivation)
