@@ -525,7 +525,11 @@ progress, reset the task failure streak or resolve a task recovery hold.
 Identical ticket delivery does not apply the accounting twice. Batch IDs
 also reject conflicting input and recognize identical completed delivery. A batch
 can contain at most 128 items and 16384 serialized characters; retained pending
-and completed batch identities together are capped at 128 for the session.
+and completed batch identities together are capped at 128 for the session. At
+the cap, the oldest completed identities are dropped to make room, so a
+long-running session keeps producing work. Pending batches are never dropped,
+and duplicate detection covers only the retained identities. A batch is
+rejected with `AuditLimit` only when all 128 retained identities are pending.
 Amounts and ledger totals are bounded nonnegative integers.
 
 To expose this job, trusted configuration must contain:
