@@ -110,7 +110,7 @@ Supporting commands, from the application directory:
 
 ```sh
 python3 tests/host_dispatch_config_test.py
-python3 ../../../repos/OmegaClaw-Core/Autotests/test_provider_helpers.py
+python3 tests/provider_classifiers_test.py
 python3 ../../../repos/OmegaClaw-Core/Autotests/test_live_runtime.py
 python3 ../../scripts/run-omegaclaw.py tests/host_startup_test.metta
 ```

@@ -331,8 +331,12 @@ and are tested by `tests/host_helpers_test.py`; Core no longer carries them.
 
 ## Provider helper overlay — 24 September 2026
 
-Core's `lib_llm_ext.py` now supplies the v1 helper API. Both model-backed helpers
-use `callProvider` with the caller's configured provider; `ASICloud` uses the
+MetaMo supplies the v1 helper API: the classifiers in `host/provider_classifiers.py`
+and the snapshot parser in `host/persistence_helpers.py`. Core's `lib_llm_ext.py`
+keeps only the provider transport. Both model-backed helpers call the host's
+`callProvider`, looked up at call time, with the caller's configured provider. A host
+provider module declaring `PROVIDES_CLASSIFIERS = True` (the offline test double)
+supplies its own classifiers instead; `ASICloud` uses the
 existing `ASI_API_KEY` configuration and registered MiniMax model. No alternate
 provider or additional key is required by these helpers.
 
@@ -352,16 +356,16 @@ provider or additional key is required by these helpers.
 The v1 persistence consumer explicitly parses that text and restores anti-goals
 as well as goals, modulators and self metrics. Self-metric replacement evaluates
 its old entry before removal, preventing duplicate values on restoration.
-Preserve these application overlays with the Core helper implementation.
+These helpers moved from Core into MetaMo on 24 December 2026.
 
 Local checks (no provider requests or credentials):
 
 ```bash
-python3 repos/OmegaClaw-Core/Autotests/test_provider_helpers.py
+python3 MetaMo/applications/omegaclaw_v1/tests/provider_classifiers_test.py
 python3 MetaMo/scripts/run-omegaclaw.py MetaMo/applications/omegaclaw_v1/tests/provider_helpers_test.metta
 ```
 
-Eight Python tests and eight MeTTa assertions pass, including ASICloud routing
+Nine Python tests (eight when first recorded) and eight MeTTa assertions pass, including ASICloud routing
 with mocked transport, invalid output, and real save/restore through the Python
 boundary using the memory adapter's query shape. The boundary fixture supplies
 string concatenation and in-memory storage; it does not establish live memory or
