@@ -170,6 +170,44 @@ adapter imports `chromadb` without its own requirements file. A complete Python
 lock and clean live installation remain follow-up work. Check the Python
 embedded by SWI-Prolog, not only the shell interpreter.
 
+## Linux runtime for Omega
+
+Omega needs Janus on Python 3.10 or newer, and its security policy imports
+`py_landlock`, which only loads on Linux. `omega_runtime/` provides a container
+for both: SWI-Prolog `10.0.2` from the official image, with Janus embedding
+Debian's Python `3.11.2`, and the packages in `omega_runtime/requirements.txt`.
+Embedding packages and `uagents` are left out, so the image serves offline tests,
+not live runs.
+
+Sources are mounted, never copied. `omega_runtime/run.sh` builds the image,
+mounts the workspace root at `/workspace` (the container's working directory)
+and, when `OMEGA_DIR` is set, an Omega checkout read-only at `/omega`. From
+`MetaMo/applications/omegaclaw_v1`:
+
+```sh
+omega_runtime/run.sh                                    # runtime checks
+OMEGA_DIR=/path/to/Omega omega_runtime/run.sh           # adds Omega's policy checks
+REQUIRE_LANDLOCK=1 OMEGA_DIR=/path/to/Omega omega_runtime/run.sh
+omega_runtime/run.sh sh -c 'cd MetaMo && python3 scripts/run-tests.py --root applications/omegaclaw_v1 --exclude repos --jobs 6 --timeout 600'
+```
+
+The checks confirm Janus's Python version, the workspace layout, and that
+Omega's `profile/policy.py` loads the way Omega loads it. They then ask the
+kernel for Landlock. When it is present, Omega's own `profile/test_policy.py`,
+which demands Landlock, must pass. When it is absent, the check is a warning,
+unless `REQUIRE_LANDLOCK=1` makes it required. Setting `OMEGA_DIR` to a
+directory without `profile/policy.py` fails, and so does any Landlock probe
+error other than an unsupported kernel. The tested Docker Desktop kernel
+(`6.10.14-linuxkit`) reports `CONFIG_SECURITY_LANDLOCK is not set` in
+`/proc/config.gz`; use a Linux host or CI runner with a Landlock-enabled kernel
+to show enforcement.
+
+Commands run as the calling user. The suite above passed all 84 test files in
+the container on 24 December 2026, matching the macOS run. SWI-Prolog 10
+implements `halt/1` by throwing `unwind(halt(Status))`, so
+`scripts/petta-imports.pl` calls `halt/1` outside its `catch/3`; inside it,
+every run exited with status 1.
+
 ## Recreate the recorded workspace
 
 The following uses local repository histories and the nine overlay files above.

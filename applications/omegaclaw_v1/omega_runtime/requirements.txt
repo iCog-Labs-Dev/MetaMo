@@ -1,0 +1,14 @@
+# Python packages for the offline tests and Omega's policy and config modules.
+# Pins follow Omega's requirements.txt where both use a package. Embedding
+# packages (torch, transformers, sentence-transformers) and uagents are left
+# out: offline tests replace embeddings, and only live runs use uagents.
+chromadb==1.5.9
+ddgs==9.14.4
+openai==2.38.0
+py-landlock==0.1.1
+pytest==8.4.2
+python-dotenv==1.2.1
+pyyaml==6.0.3
+requests==2.32.5
+websocket-client==1.9.0
+websockets==16.0
