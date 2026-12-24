@@ -68,7 +68,8 @@ def command():
     return '(read-file ' + json.dumps(_config["allowed_files"][0]) + ')'
 
 
-# Example: idle policy owns a session account and never installs a task frame.
+# Example: idle policy owns a session account and never installs a task frame;
+# "sweeps-larger" grants the declared sweeps with a 10-command session budget.
 def write_idle(variant="allowed"):
     config = copy.deepcopy(_config)
     config['frame_id'] = 'current-frame'
@@ -85,8 +86,9 @@ def write_idle(variant="allowed"):
         idle['budgets'][0]['available'] = 0
     elif variant == 'larger-ceiling':
         idle['budgets'][0]['available'] = 10
-    elif variant == 'sweeps':
+    elif variant in ('sweeps', 'sweeps-larger'):
         operations = ['memory-rent', 'recharge-accounting', 'episode-replay']
+        idle['budgets'][0]['available'] = 10 if variant == 'sweeps-larger' else 2
         config['global']['permissions'] += ['maintenance.recharge-accounting', 'maintenance.episode-replay']
         idle['permissions'] = ['maintenance.' + operation for operation in operations]
         config['idle_maintenance'] = dict(session=idle, commands=[
