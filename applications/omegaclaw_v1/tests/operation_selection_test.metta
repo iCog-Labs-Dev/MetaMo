@@ -24,6 +24,13 @@
 !(test (coreLoopDispatchBegin) LegacyDispatch)
 !(test (coreLoopDispatchCommand (coreLoopDispatchBegin) (quote (hook-probe))) True)
 !(test (get-state &hook-probe-count) 1)
+;; A nondeterministic command runs once: only its first result and side effect.
+!(bind! &nondet-probe-count (new-state 0))
+(= (nondet-probe-step $value)
+   (progn (change-state! &nondet-probe-count (+ (get-state &nondet-probe-count) 1)) $value))
+(= (nondet-probe) (superpose ((nondet-probe-step a) (nondet-probe-step b))))
+!(test (collapse (coreLoopDispatchCommand (coreLoopDispatchBegin) (quote (nondet-probe)))) (a))
+!(test (get-state &nondet-probe-count) 1)
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/dispatch))
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/host_dispatch_config.py))
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/host_provisioning.py))
