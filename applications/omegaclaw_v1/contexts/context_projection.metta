@@ -1,4 +1,5 @@
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/host_helpers.py))
+!(import! &self (library MetaMo applications/omegaclaw_v1/contexts/relation_evidence))
 
 ;; Bounded ContextFrames -> MetaMo projection.
 ;;
