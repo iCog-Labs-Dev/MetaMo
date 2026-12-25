@@ -10,16 +10,18 @@ test evidence from earlier runs; they are not a clean-install lock file.
 
 **Omega checkout with integration hooks, 25 December 2026:** clone
 `https://github.com/iCog-Labs-Dev/Omega` into `repos/Omega` and use local branch
-`feat/metamo-hooks` at `2710f33`, on top of `ca386c0`. It adds three commits,
+`feat/metamo-hooks` at `37000aa`, on top of `ca386c0`. It adds four commits,
 each generic and meant for an upstream proposal: `237745a` loop hooks
 (`src/loop_hooks.metta`, registered in `lib_omega.metta`), `ef3dc1c` the main
 loop calling them (host-selected commands without a model request, refusal of an
 unknown command plan, `maxSessionCycles`), and `2710f33` the context plugin's
 relation filter and frame-init hooks (`&cfv2-relation-filter`,
-`&cfv2-init-hook`, `cfv2-relations-of`). Plain Omega behaves as before when
-nothing registers: Omega's own MeTTa tests give identical results before and
-after in `omega_runtime/`, and the new `tests/src_loop_hooks.metta` and
-`tests/src_context_relation_hooks.metta` pass. The branch has no remote yet;
+`&cfv2-init-hook`, `cfv2-relations-of`), and `37000aa` a `configure` that
+replaces an earlier definition, so a key keeps one value when a module
+initializes twice. Plain Omega behaves as before when nothing registers:
+Omega's own MeTTa tests give identical results before and after in
+`omega_runtime/`, and the new `tests/src_loop_hooks.metta`,
+`tests/src_context_relation_hooks.metta` and `tests/src_config.metta` checks pass. The branch has no remote yet;
 push it to a fork before relying on it from another machine. Select it with
 `--host-root repos/Omega` (Linux runtime only: Omega needs Python 3.10+).
 
