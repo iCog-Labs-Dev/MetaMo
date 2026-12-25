@@ -2,7 +2,7 @@
 ;; Only external providers and long-term memory are doubled; no channel or
 ;; command execution is involved. Use a fresh common-launcher process.
 !(import! &self fixtures/offline_runtime)
-(= (getFrameSkillsCompact) (send query))
+!(import! &self (library MetaMoHost test_frame_skills))
 
 ;; Exercise the real persistence orchestration against empty external memory.
 ;; Recording memory doubles instead of fixtures/offline_memory; never load both.

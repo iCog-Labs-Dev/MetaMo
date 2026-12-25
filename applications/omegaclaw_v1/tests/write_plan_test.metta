@@ -2,7 +2,7 @@
 ;; Sandboxed writes through the real host catalog, policy gate and Core dispatch.
 ;; Only external provider and memory services are doubled.
 !(import! &self fixtures/offline_runtime)
-(= (getFrameSkillsCompact) (send query))
+!(import! &self (library MetaMoHost test_frame_skills))
 !(import! &self fixtures/offline_memory)
 !(import! &self fixtures/host_set)
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))

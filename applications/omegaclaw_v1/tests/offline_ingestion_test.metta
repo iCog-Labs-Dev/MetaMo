@@ -1,7 +1,7 @@
 ;; Real host ingestion and real MetaMo logic; only external providers are doubled.
 !(import! &self fixtures/offline_runtime)
 ;; Host configuration, with no channel loop, provider credentials, or storage.
-(= (getFrameSkillsCompact) (send query))
+!(import! &self (library MetaMoHost test_frame_skills))
 !(import! &self fixtures/host_set)
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
 !(bind! &prevmsg (new-state ""))

@@ -20,3 +20,7 @@
 !(test (collapse (maxOutputToken)) (256))
 
 !(test (collapse (wakeupInterval)) (1))
+
+;; Host-specific fixtures: the loop-hook API, the frame skill list and, on Omega,
+;; the Python origin and pinned configuration.
+!(import! &self (library MetaMoHost test_host_checks))

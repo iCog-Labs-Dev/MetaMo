@@ -1,7 +1,4 @@
-;; The host modules the offline tests share, in the host's own order. The host
-;; package resolves to the configured host root (OmegaClaw-Core by default).
-;; Memory is deliberately absent: tests load offline_memory or their own doubles.
-!(import! &self (library OmegaClaw-Core src/helper.py))
-!(import! &self (library OmegaClaw-Core src/utils))
-!(import! &self (library OmegaClaw-Core src/context))
-!(import! &self (library OmegaClaw-Core src/skills))
+;; The host modules the offline tests share, in the host's own order and without
+;; memory: tests load offline_memory or their own doubles. MetaMoHost resolves to
+;; hosts/core or hosts/omega for the configured host root.
+!(import! &self (library MetaMoHost test_host_set))

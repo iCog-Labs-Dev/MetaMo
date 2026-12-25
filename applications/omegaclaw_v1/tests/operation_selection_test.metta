@@ -1,25 +1,15 @@
 ;; Real bridge selection through concrete policy to real Core frame inspection.
 ;; Only external provider/memory services are doubled. No scoring replacement.
 !(import! &self fixtures/offline_runtime)
-(= (getFrameSkillsCompact) (send query))
+!(import! &self (library MetaMoHost test_frame_skills))
 !(import! &self fixtures/offline_memory)
 !(import! &self fixtures/host_set)
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
 !(import! &self (library MetaMoHost loop_hooks))
-;; Standalone Core still delegates through its original dispatcher.
+;; Counts its calls: MetaMo's checked dispatch must never run it.
 !(bind! &hook-probe-count (new-state 0))
 (= (hook-probe)
    (progn (change-state! &hook-probe-count (+ (get-state &hook-probe-count) 1)) True))
-!(test (coreLoopDispatchBegin) LegacyDispatch)
-!(test (coreLoopDispatchCommand (coreLoopDispatchBegin) (quote (hook-probe))) True)
-!(test (get-state &hook-probe-count) 1)
-;; A nondeterministic command runs once: only its first result and side effect.
-!(bind! &nondet-probe-count (new-state 0))
-(= (nondet-probe-step $value)
-   (progn (change-state! &nondet-probe-count (+ (get-state &nondet-probe-count) 1)) $value))
-(= (nondet-probe) (superpose ((nondet-probe-step a) (nondet-probe-step b))))
-!(test (collapse (coreLoopDispatchCommand (coreLoopDispatchBegin) (quote (nondet-probe)))) (a))
-!(test (get-state &nondet-probe-count) 1)
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/dispatch))
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/host_dispatch_config.py))
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/host_provisioning.py))
@@ -63,7 +53,7 @@
    (DispatchResult Blocked MissingDecision none))
 !(test (coreLoopDispatchCommand (coreLoopDispatchBegin) (quote (hook-probe)))
    (DispatchResult Blocked MissingDecision none))
-!(test (get-state &hook-probe-count) 1)
+!(test (get-state &hook-probe-count) 0)
 !(test (get-state &last-operation-outcome)
    (OperationOutcome (get-state &selected-operation-decision)
       (attempted-command ()) Blocked
@@ -160,7 +150,7 @@
 !(test (policyOutputPriority (get-state &last-meta-mo-policy-output)) 0)
 !(test (coreLoopDispatchCommand (coreLoopDispatchBegin) (quote (hook-probe)))
    (DispatchResult Blocked MissingDecision none))
-!(test (get-state &hook-probe-count) 1)
+!(test (get-state &hook-probe-count) 0)
 
 ;; Argument expressions remain inert until the exact selected handler runs.
 !(test (coreLoopDispatchCommand (coreLoopDispatchBegin)
@@ -184,7 +174,7 @@
 !(test (tpContains (candidateRejections) (CandidateRejection search-knowledge UnsupportedOperation)) True)
 !(test (coreLoopDispatchCommand (coreLoopDispatchBegin) (quote (hook-probe)))
    (DispatchResult Blocked MissingDecision none))
-!(test (get-state &hook-probe-count) 1)
+!(test (get-state &hook-probe-count) 0)
 
 ;; Open an authoritative commitment; operation success must leave it open.
 !(test (commitmentFixtureOpen "feedback-task" "configured-frame" "Read the file")

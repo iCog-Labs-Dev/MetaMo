@@ -2,7 +2,7 @@
 ;; capture are deliberately adversarial; this tests snapshot consistency, not
 ;; concurrent dispatch authorization. No motivational function is replaced.
 !(import! &self fixtures/offline_runtime)
-(= (getFrameSkillsCompact) (send query))
+!(import! &self (library MetaMoHost test_frame_skills))
 !(import! &self fixtures/offline_memory)
 !(import! &self fixtures/host_set)
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))

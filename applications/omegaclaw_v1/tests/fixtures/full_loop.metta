@@ -1,7 +1,7 @@
 ;; Shared offline full-loop harness. Only providers and memory are doubled.
-;; Core ingestion, projection, MetaMo, policy and dispatch are imported unchanged.
+;; Host ingestion, projection, MetaMo, policy and dispatch are imported unchanged.
 !(import! &self offline_runtime)
-(= (getFrameSkillsCompact) (send query))
+!(import! &self (library MetaMoHost test_frame_skills))
 !(import! &self offline_memory)
 !(import! &self host_set)
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
