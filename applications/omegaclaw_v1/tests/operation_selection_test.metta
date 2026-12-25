@@ -5,7 +5,7 @@
 !(import! &self fixtures/offline_memory)
 !(import! &self fixtures/host_set)
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
-!(import! &self (library OmegaClaw-Core src/dispatch))
+!(import! &self (library MetaMoHost loop_hooks))
 ;; Standalone Core still delegates through its original dispatcher.
 !(bind! &hook-probe-count (new-state 0))
 (= (hook-probe)

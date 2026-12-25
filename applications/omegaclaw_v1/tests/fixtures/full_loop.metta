@@ -5,7 +5,6 @@
 !(import! &self offline_memory)
 !(import! &self host_set)
 !(import! &self (library MetaMo applications/omegaclaw_v1/composition))
-!(import! &self (library OmegaClaw-Core src/dispatch))
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/dispatch))
 !(import! &self (library MetaMo applications/omegaclaw_v1/host/host_dispatch_config.py))
 !(import! &self host_config_fixture.py)
