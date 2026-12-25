@@ -149,6 +149,32 @@ class ImportResolutionTest(unittest.TestCase):
                 self.assert_probe_loads_once(single, host)
         self.assert_probe_loads_once(entry, host)
 
+    # MetaMoHost names hosts/omega for a root holding lib_omega.metta, hosts/core
+    # otherwise; only an Omega root goes on the runtime's Python path.
+    # Example: <temp>/host plus lib_omega.metta -> .../hosts/omega/loop_hooks.metta
+    def test_host_modules_follow_the_host_kind(self):
+        host = self.fake_host()
+        for hooks in ("dispatch", "loop_hooks"):
+            (host / f"src/{hooks}.metta").write_text("")
+        entry = self.root / "host-kind.metta"
+        entry.write_text("!(import! &self (library MetaMoHost loop_hooks))\n")
+        probe = self.root / "host-path.metta"
+        probe.write_text('!(import! &self (library Omega src/hostenv.py))\n'
+                         '!(println! (py-call (hostenv.on_path)))\n')
+        (host / "src/hostenv.py").write_text(
+            "import os\nimport sys\n\ndef on_path():\n"
+            "    return 'ON-PATH' if os.environ['OMEGACLAW_HOST_ROOT'] in sys.path else 'OFF-PATH'\n")
+        for kind, marker in (("core", "OFF-PATH"), ("omega", "ON-PATH")):
+            if kind == "omega":
+                (host / "lib_omega.metta").write_text("")
+            hooks = str((REPO / f"applications/omegaclaw_v1/hosts/{kind}/loop_hooks.metta").resolve())
+            with self.subTest(kind=kind):
+                self.assertEqual(self.audit_imports(entry, "--host-root", str(host)),
+                                 {"[library,'MetaMoHost',loop_hooks]": hooks})
+                result = self.launch(probe, "--host-root", str(host))
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn(marker, result.stdout)
+
     # Runs entry against host and checks one probe load and one passing test.
     # Example: self.assert_probe_loads_once(entry, host)
     def assert_probe_loads_once(self, entry, host):

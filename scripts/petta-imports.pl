@@ -103,10 +103,20 @@ mm_host_root(Host) :-
     forall(member(Package, ['OmegaClaw-Core', 'Omega']),
            assertz(mm_root(Package, Host))).
 
+% MetaMo's host-specific modules: hosts/omega for an Omega checkout, which
+% carries lib_omega.metta at its root, and hosts/core otherwise.
+% Example: mm_host_modules('/w/MetaMo', '/w/repos/Omega') maps
+% (library MetaMoHost loop_hooks) to /w/MetaMo/applications/omegaclaw_v1/hosts/omega/loop_hooks.metta.
+mm_host_modules(MetaMo, Host) :-
+    directory_file_path(Host, 'lib_omega.metta', Marker),
+    ( exists_file(Marker) -> Kind = omega ; Kind = core ),
+    atomic_list_concat([MetaMo, applications, omegaclaw_v1, hosts, Kind], '/', Dir),
+    assertz(mm_root('MetaMoHost', Dir)).
+
 mm_main :-
     current_prolog_flag(argv, [Workspace, MetaMo, Host, Entry, Mode, Report|_]),
     assertz(mm_root(petta, Workspace)), assertz(mm_root('MetaMo', MetaMo)),
-    mm_host_root(Host),
+    mm_host_root(Host), mm_host_modules(MetaMo, Host),
     directory_file_path(Workspace, 'repos/petta_lib_chromadb', Chroma),
     assertz(mm_root(petta_lib_chromadb, Chroma)),
     directory_file_path(Workspace, 'src/metta.pl', Compiler),

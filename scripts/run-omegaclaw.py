@@ -40,6 +40,9 @@ def main() -> int:
     # Preserve the normal runtime cwd unless an isolated run explicitly supplies one.
     # Nested launches inherit the resolved host root, not a relative or overridden value.
     environment = {**os.environ, "OMEGACLAW_HOST_ROOT": str(host)}
+    # Omega's Python imports its own package as src.*, as when it runs from its root.
+    if (host / "lib_omega.metta").is_file():
+        environment["PYTHONPATH"] = os.pathsep.join(filter(None, (str(host), os.environ.get("PYTHONPATH"))))
     if args.host_config:
         config = args.host_config.expanduser().resolve()
         if not config.is_file():
