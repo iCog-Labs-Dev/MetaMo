@@ -71,7 +71,7 @@ it does not establish full behavioral compatibility.
 | Context handling inside the loop | `src/context_provider.metta` | Map integration phases onto the provider events below. |
 | Old LLM helper/provider imports | `src/providers.metta`, `src/providers.py`, provider plugins | Adapt provider calls at the host boundary; keep structured results and resource accounting. |
 | Old direct channel imports | Channel plugins in `config/plugins.yaml` | Keep target channel ownership; adapt observed send results without starting duplicate connections. |
-| Old dispatch bridge and loop hooks | No `src/dispatch.metta` | See section 3; the loop hooks have no target equivalent. The ticket ledger now ships with MetaMo (`host/ticket_dispatch.pl`). |
+| Old dispatch bridge and loop hooks | `src/loop_hooks.metta` on the local `feat/metamo-hooks` branch | MetaMo imports `(library MetaMoHost loop_hooks)`, which resolves to Core's `src/dispatch.metta` or Omega's `src/loop_hooks.metta`. The ticket ledger ships with MetaMo (`host/ticket_dispatch.pl`). |
 | Core file skills behind the host gate | Omega `src/skills.metta` `read-file`, `write-file`, `write-file-b64`, `append-file`, limited by `get-io-policy` | See "File skills" below. |
 
 The context plugin is disabled by default. Standalone startup enables it with
@@ -255,6 +255,10 @@ Then:
   or `OMEGACLAW_HOST_ROOT` selects the checkout behind both `OmegaClaw-Core` and
   `Omega` (default `repos/OmegaClaw-Core`). Point it at the Omega checkout and keep
   one audited resolver for tests and normal startup.
+- Host-specific MetaMo modules are imported as `(library MetaMoHost <name>)` and
+  resolve to `hosts/omega` for a root with `lib_omega.metta`, `hosts/core`
+  otherwise. Add a module to both directories rather than branching at runtime,
+  which the import audit would not see.
 - Confirm function and state visibility across `&plugin-context` in the running
   compiler rather than assuming spaces isolate compiled definitions.
 - Reject module-name collisions and never load both old and new

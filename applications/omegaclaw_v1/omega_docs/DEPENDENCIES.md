@@ -177,6 +177,33 @@ selects another, such as an Omega checkout; the launcher refuses a root without
 `src/loop.metta`. Both package names always resolve to the same root, so MetaMo's
 imports and Omega's own imports load one copy of each host file.
 
+Host-specific MetaMo modules live in `hosts/core` and `hosts/omega` and are
+imported as `(library MetaMoHost <name>)`. The launcher selects `hosts/omega`
+when the host root contains `lib_omega.metta` and `hosts/core` otherwise, so the
+import audit still sees every edge. Both directories provide `loop_hooks` (Core's
+`src/dispatch.metta` or Omega's `src/loop_hooks.metta`) and the offline test
+modules `test_host_set`, `test_host_checks` and `test_frame_skills`. For an Omega
+root the launcher also puts the root on `PYTHONPATH`, because Omega's Python
+imports its own package as `src.*`; the Omega test set checks that `src`
+resolves to that root before loading it.
+
+Offline tests run against Omega in `omega_runtime/`, for example:
+
+```sh
+omega_runtime/run.sh sh -c 'cd MetaMo && python3 scripts/run-omegaclaw.py \
+  --host-root /workspace/repos/Omega applications/omegaclaw_v1/tests/offline_fixtures_test.metta'
+```
+
+On 25 December 2026, 18 of the 22 tests that use the shared offline fixtures
+without channels or the host loop passed against Omega. The other four stop at a
+known host difference: `native_read_failure_test`, `host_dispatch_config_test`
+and `operation_selection_test` expect Core's typed
+`(Error read-file FileUnavailable)` for a missing file, which Omega's `read-file`
+does not return until MetaMo owns the file skills on Omega; and
+`relation_verification_test` uses string frame IDs, while Omega's frame tools
+read IDs as symbols. Tests that import channels, the host loop or IRC remain
+Core-only.
+
 ## Runtime and dependency limits
 
 The refreshed checks used SWI-Prolog `9.2.9` on `x86_64-darwin`, shell Python
