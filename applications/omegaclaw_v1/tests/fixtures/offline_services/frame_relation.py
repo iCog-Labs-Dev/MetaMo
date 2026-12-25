@@ -22,7 +22,10 @@ def call_count():
     return _calls
 
 
-def cfv2_compose_frame_relations(frames, query_frame_id, allowed_classes, provider, k=5):
+# Omega also passes the classification frames as a sixth argument; the fixture
+# classifies by admission order and does not read them.
+def cfv2_compose_frame_relations(frames, query_frame_id, allowed_classes, provider, k=5,
+                                 current_frames_repr=None):
     global _calls
     token = str(query_frame_id).strip()
     # Preserve the exact ID token from MeTTa repr, including string quoting.
