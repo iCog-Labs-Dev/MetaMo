@@ -114,6 +114,14 @@ def resolve_petta_runner(root: pathlib.Path, explicit_runner: str | None) -> pat
     )
 
 
+# The MetaMoHost directory the launcher selects for the inherited host root.
+# Example: OMEGACLAW_HOST_ROOT=/w/repos/Omega -> <MetaMo>/applications/omegaclaw_v1/hosts/omega
+def host_modules() -> pathlib.Path:
+    host = pathlib.Path(os.environ.get("OMEGACLAW_HOST_ROOT") or REPO.parent / "repos/OmegaClaw-Core").expanduser().resolve()
+    kind = "omega" if (host / "lib_omega.metta").is_file() else "core"
+    return REPO / "applications/omegaclaw_v1/hosts" / kind
+
+
 def count_test_forms(path: pathlib.Path, seen: set[pathlib.Path] | None = None) -> int:
     # Tokenize strings/comments before counting: assertions can span lines or
     # share one line, and literal examples must not count as assertions.
@@ -132,13 +140,14 @@ def count_test_forms(path: pathlib.Path, seen: set[pathlib.Path] | None = None) 
     # regression wrappers. Count each physical file once, like the v1 loader.
     imports = re.finditer(
         r'"(?:\\.|[^"\\])*"|'
-        r'!\s*\(\s*import!\s+&self\s+(?:\(\s*library\s+MetaMo\s+([^\s()]+)\s*\)|"([^"\n]+)"|([^\s()]+))\s*\)',
+        r'!\s*\(\s*import!\s+&self\s+(?:\(\s*library\s+(MetaMo|MetaMoHost)\s+([^\s()]+)\s*\)|"([^"\n]+)"|([^\s()]+))\s*\)',
         source)
     for match in imports:
-        named, quoted, relative = match.groups()
+        package, named, quoted, relative = match.groups()
         if named is None and quoted is None and relative is None:
             continue  # An import example inside a string is not a dependency.
-        imported = REPO / named if named else path.parent / (quoted or relative)
+        roots = {"MetaMo": REPO, "MetaMoHost": host_modules()}
+        imported = roots[package] / named if named else path.parent / (quoted or relative)
         if not imported.suffix:
             imported = imported.with_suffix(".metta")
         if imported.suffix == ".metta" and imported.is_file():
@@ -240,6 +249,11 @@ def summarize_result(
 
 def main() -> int:
     args = parse_args()
+    # A relative or ~ host root means the caller's directory, for counting and
+    # for every launched test alike.
+    if os.environ.get("OMEGACLAW_HOST_ROOT"):
+        os.environ["OMEGACLAW_HOST_ROOT"] = str(
+            pathlib.Path(os.environ["OMEGACLAW_HOST_ROOT"]).expanduser().resolve())
     root = pathlib.Path(args.root).resolve()
     jobs = max(1, args.jobs)
     tests = discover_tests(root)
